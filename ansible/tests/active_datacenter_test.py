@@ -63,7 +63,10 @@ SCENARIOS = [
      {"dc_a": DOWN, "dc_b": DOWN}, 0, "dc_a", False),
     ("warm-first-install-no-leader-is-not-down", "warm_standby", ["dc_a", "dc_b"],
      {"primary_datacenter": "dc_a", "dcctl_first_install": True},
-     {"dc_a": kv(), "dc_b": {"state": NO_LEADER, "op": NO_LEADER}}, 2, "Consul answers with an HTTP error in: dc_b", None),
+     {"dc_a": kv(), "dc_b": {"state": NO_LEADER, "op": NO_LEADER}}, 2, "Consul may exist in: dc_b", None),
+    ("warm-first-install-reset-is-not-refused", "warm_standby", ["dc_a", "dc_b"],
+     {"primary_datacenter": "dc_a", "dcctl_first_install": True},
+     {"dc_a": kv(), "dc_b": {"_reset": True}}, 2, "Consul may exist in: dc_b", None),
     ("warm-all-down-no-flag", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
      {"dc_a": DOWN, "dc_b": DOWN}, 2, "Consul KV could not be read in: dc_a", None),
     ("warm-first-install-ignored-when-state-on-majority", "warm_standby", ["dc_a", "dc_b"],
@@ -131,7 +134,9 @@ SCENARIOS = [
      {"dc1": DOWN}, 0, "dc1", False),
     # explicit override
     ("override-skips-resolution", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a", "_active": "dc_b"},
-     {"dc_a": DOWN, "dc_b": DOWN}, 0, "dc_b", False),
+     {"dc_a": DOWN, "dc_b": DOWN}, 0, "dc_b", None),
+    ("override-numeric-datacenter", "warm_standby", ["1", "2"], {"primary_datacenter": "1", "_active": "2"},
+     {"1": DOWN, "2": DOWN}, 0, 2, None),
     ("override-unknown-datacenter", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a", "_active": "dc_x"},
      {"dc_a": DOWN, "dc_b": DOWN}, 2, "'dc_x' is not a datacenter of the inventory", None),
     # stretch: one global Consul
@@ -159,6 +164,9 @@ class Consul(BaseHTTPRequestHandler):
     answers = {}
 
     def do_GET(self):
+        if self.answers.get("_reset"):
+            self.request.close()
+            return
         key = self.path.split("?")[0].rsplit("/", 1)[-1]
         status, body = self.answers.get(key, (404, None))
         data = b"" if body is None else (body if isinstance(body, str) else json.dumps(body)).encode()
@@ -248,7 +256,8 @@ def run(name, profile, dcs, extra, consuls, rc_want, want, present_want, tmp):
         json.dump(inventory(profile, dcs, extra, ports), f)
     args = ["ansible-playbook", "-i", inv, "-e", "out_file=" + out]
     if "_active" in extra:
-        args += ["-e", "active_datacenter=" + extra["_active"]]
+        value = int(extra["_active"]) if extra["_active"].isdigit() else extra["_active"]
+        args += ["-e", json.dumps({"active_datacenter": value})]
     proc = subprocess.run(args + ["tests/active-datacenter.yml"], cwd=ANSIBLE_DIR, env=ENV,
                           capture_output=True, text=True, check=False)
     for server in servers:

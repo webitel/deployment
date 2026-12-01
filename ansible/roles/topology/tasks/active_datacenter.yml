@@ -94,15 +94,10 @@
             dcctl_state_present: "{{ _topology_active_dc.state_present }}"
           run_once: true
 
-- name: Default the state flag after an explicit active_datacenter # noqa: var-naming[no-role-prefix]
-  ansible.builtin.set_fact:
-    dcctl_state_present: false
-  when: dcctl_state_present is not defined
-
 - name: The active datacenter must be one of the inventory
   ansible.builtin.assert:
     that:
-      - active_datacenter in (groups['all'] | default([]) | difference(groups['webitel_dcctl_arbiter'] | default([]))
+      - active_datacenter | string in (groups['all'] | default([]) | difference(groups['webitel_dcctl_arbiter'] | default([]))
                               | map('extract', hostvars) | map(attribute='datacenter', default='dc1') | map('string') | list)
     fail_msg: >-
       active_datacenter '{{ active_datacenter }}' is not a datacenter of the inventory.

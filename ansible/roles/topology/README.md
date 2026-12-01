@@ -55,8 +55,10 @@ explicitly:
 ansible-playbook -i <inventory> site.yml -e active_datacenter=<datacenter>
 ```
 
-This skips the resolution and trusts you. Check `webitel-dcctl status` first: a wrong value
+`active_datacenter` must come only from `-e`: set in `group_vars` or the inventory it silently skips the
+resolution on every run. The override skips the resolution and trusts you. Check `webitel-dcctl status` first: a wrong value
 makes the play configure and start the services of a datacenter that is not active.
+Under the override `dcctl_state_present` is left undefined; a consumer must not rely on it.
 
 With no `dcctl/state` anywhere, every datacenter read, `dcctl_state_present` is `false`
 and `active_datacenter` is the initial one: `primary_datacenter` for `warm_standby`,
@@ -72,9 +74,10 @@ are ignored.
 | `active_datacenter` | `-e` on the command line | operator override, see above |
 | `topology_consul_kv_port` | host (tests only) | Consul HTTP port when it is not 8500; production Consul listens on 8500 |
 
-`dcctl_first_install: true` lets a datacenter whose Consul refuses every connection count as
-having no state, so the first run can start before Consul is installed. An HTTP error (for
-example 500, no leader) still stops the play, because that Consul exists. Once a state exists
+`dcctl_first_install: true` lets a datacenter whose Consul answers every read with "Connection
+refused" count as having no state, so the first run can start before Consul is installed.
+Anything else still stops the play, because that Consul may exist: an HTTP error (for example
+500, no leader), a timeout, a DNS failure or no route (a firewalled cluster). Once a state exists
 the flag changes nothing, so it can stay set while `init` runs; remove it after the first run.
 
 ## `vars/main.yml` — deployment profiles

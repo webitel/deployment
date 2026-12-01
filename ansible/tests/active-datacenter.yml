@@ -13,5 +13,5 @@
     - name: Write the facts
       ansible.builtin.copy:
         dest: "{{ out_file }}"
-        content: "{{ {'active_datacenter': active_datacenter, 'dcctl_state_present': dcctl_state_present} | to_json }}"
+        content: "{{ {'active_datacenter': active_datacenter, 'dcctl_state_present': dcctl_state_present | default(none)} | to_json }}"
         mode: "0600"

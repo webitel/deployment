@@ -21,6 +21,11 @@ def _body(read):
     return value
 
 
+def _refused(read):
+    """True if the read ended with a refused connection."""
+    return read.get("status") == -1 and "connection refused" in str(read.get("msg") or "").lower()
+
+
 def _first_answer(reads, scope, key):
     """First read of key, in inventory order, that Consul answered with 200 or 404."""
     for read in reads:
@@ -51,7 +56,8 @@ def dcctl_active_datacenter(reads, scopes, datacenters, initial, first_install=F
     datacenters:   datacenters of the inventory.
     initial:       active datacenter when no dcctl/state exists, or empty.
     first_install: Consul may not exist yet, so a scope that refuses every
-                   connection counts as having no state. An HTTP error does not.
+                   connection counts as having no state. An HTTP error, a
+                   timeout or a DNS failure does not.
     voters:        number of dcctl voters (datacenters, plus the arbiter, which
                    cannot be read); a state is accepted only from a strict
                    majority of them. Defaults to the number of scopes.
@@ -129,17 +135,18 @@ def dcctl_active_datacenter(reads, scopes, datacenters, initial, first_install=F
                 "The active datacenter cannot be told. Restore access to Consul, or set "
                 "dcctl_first_install: true if the cluster is not installed yet. %s" % (where, override)
             )
-        refusing = [
+        # Only a refused connection shows that there is no Consul yet. A timeout,
+        # a DNS failure or no route may be a firewalled cluster that exists.
+        existing = [
             scope for scope in unreachable
-            if any(
-                (r.get("item") or {}).get("scope") == scope and r.get("status") != -1 for r in reads
-            )
+            if not all(_refused(r) for r in reads if (r.get("item") or {}).get("scope") == scope)
         ]
-        if refusing:
+        if existing:
             return fail(
-                "dcctl_first_install is set, but Consul answers with an HTTP error in: %s. "
-                "A Consul that answers exists; fix it, or remove dcctl_first_install." % "; ".join(
-                    "%s: %s" % (scope, _endpoints(reads, scope)) for scope in refusing
+                "dcctl_first_install is set, but Consul may exist in: %s. Only 'Connection refused' counts as "
+                "no Consul yet; an HTTP error, a timeout, a DNS failure or no route does not. Fix the access, "
+                "or remove dcctl_first_install." % "; ".join(
+                    "%s: %s" % (scope, _endpoints(reads, scope)) for scope in existing
                 )
             )
 
