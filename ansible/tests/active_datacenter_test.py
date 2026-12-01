@@ -38,14 +38,20 @@ DOWN = None
 # name, profile, datacenters, extra vars, consul answers, expected rc, expected
 # message fragment (rc 2) or active datacenter (rc 0), expected dcctl_state_present.
 SCENARIOS = [
-    # warm_standby, two datacenters
+    # warm_standby, two datacenters: both must agree (a majority of 2)
     ("warm-state-on-both", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
      {"dc_a": kv(state(8, "dc_b"), OK_OP), "dc_b": kv(state(8, "dc_b"), OK_OP)}, 0, "dc_b", True),
     ("warm-state-ignores-primary", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
      {"dc_a": kv(state(2, "dc_b", revision=3, needs_recovery=["dc_a"], extra_field=1)), "dc_b": kv(state(2, "dc_b", revision=2))},
      0, "dc_b", True),
     ("warm-state-on-one-other-down", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
-     {"dc_a": DOWN, "dc_b": kv(state(8, "dc_b"), OK_OP)}, 0, "dc_b", True),
+     {"dc_a": DOWN, "dc_b": kv(state(8, "dc_b"), OK_OP)}, 2, "held by 1 of 2 voters, which is not a majority", None),
+    ("warm-state-on-one-missing-on-other", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
+     {"dc_a": kv(state(8, "dc_b")), "dc_b": kv()}, 2, "held by 1 of 2 voters", None),
+    ("warm-minority-message-offers-override", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
+     {"dc_a": DOWN, "dc_b": kv(state(8, "dc_b"))}, 2, "-e active_datacenter=<datacenter>", None),
+    ("warm-minority-message-shows-port", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
+     {"dc_a": DOWN, "dc_b": kv(state(8, "dc_b"))}, 2, "(status -1)", None),
     ("warm-no-state-first-bootstrap", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
      {"dc_a": kv(), "dc_b": kv()}, 0, "dc_a", False),
     ("warm-no-state-one-down", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
@@ -55,17 +61,21 @@ SCENARIOS = [
     ("warm-no-state-all-down-first-install", "warm_standby", ["dc_a", "dc_b"],
      {"primary_datacenter": "dc_a", "dcctl_first_install": True},
      {"dc_a": DOWN, "dc_b": DOWN}, 0, "dc_a", False),
-    ("warm-all-down-no-flag", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
-     {"dc_a": DOWN, "dc_b": DOWN}, 2, "Consul KV could not be read in: dc_a, dc_b", None),
-    ("warm-first-install-but-state-exists", "warm_standby", ["dc_a", "dc_b"],
+    ("warm-first-install-no-leader-is-not-down", "warm_standby", ["dc_a", "dc_b"],
      {"primary_datacenter": "dc_a", "dcctl_first_install": True},
-     {"dc_a": kv(state(1, "dc_a")), "dc_b": DOWN}, 2, "Remove dcctl_first_install", None),
+     {"dc_a": kv(), "dc_b": {"state": NO_LEADER, "op": NO_LEADER}}, 2, "Consul answers with an HTTP error in: dc_b", None),
+    ("warm-all-down-no-flag", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
+     {"dc_a": DOWN, "dc_b": DOWN}, 2, "Consul KV could not be read in: dc_a", None),
+    ("warm-first-install-ignored-when-state-on-majority", "warm_standby", ["dc_a", "dc_b"],
+     {"primary_datacenter": "dc_a", "dcctl_first_install": True},
+     {"dc_a": kv(state(1, "dc_b")), "dc_b": kv(state(1, "dc_b"))}, 0, "dc_b", True),
+    ("warm-first-install-state-on-minority", "warm_standby", ["dc_a", "dc_b"],
+     {"primary_datacenter": "dc_a", "dcctl_first_install": True},
+     {"dc_a": kv(state(1, "dc_a")), "dc_b": DOWN}, 2, "not a majority", None),
     ("warm-generation-differs", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
      {"dc_a": kv(state(7, "dc_a")), "dc_b": kv(state(8, "dc_b"))}, 2, "dcctl/state differs between datacenters", None),
     ("warm-active-differs-same-generation", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
      {"dc_a": kv(state(8, "dc_a")), "dc_b": kv(state(8, "dc_b"))}, 2, "dcctl/state differs between datacenters", None),
-    ("warm-state-on-one-missing-on-other", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
-     {"dc_a": kv(state(8, "dc_b")), "dc_b": kv()}, 0, "dc_b", True),
     ("warm-op-running", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
      {"dc_a": kv(state(8, "dc_b"), op("RUNNING")), "dc_b": kv(state(8, "dc_b"), OK_OP)}, 2, "dcctl/op in dc_a has state 'RUNNING'", None),
     ("warm-op-interrupted-on-no-state", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
@@ -76,8 +86,6 @@ SCENARIOS = [
      {"dc_a": kv(state(8, "dc_a"), op(None)), "dc_b": kv(state(8, "dc_a"))}, 2, "has state None", None),
     ("warm-op-finished", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
      {"dc_a": kv(state(8, "dc_a"), op("ABANDONED")), "dc_b": kv(state(8, "dc_a"), op("FAILED"))}, 0, "dc_a", True),
-    ("warm-op-running-on-unreachable-state-dc-ignored", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
-     {"dc_a": DOWN, "dc_b": kv(state(8, "dc_a"))}, 0, "dc_a", True),
     ("warm-state-unknown-datacenter", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
      {"dc_a": kv(state(8, "dc_x")), "dc_b": kv(state(8, "dc_x"))}, 2, "'dc_x', which is not in the inventory", None),
     ("warm-state-not-json", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
@@ -86,10 +94,46 @@ SCENARIOS = [
      {"dc_a": kv((200, {"active_datacenter": "dc_a"})), "dc_b": kv()}, 2, "has no integer generation", None),
     ("warm-state-without-active", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
      {"dc_a": kv((200, {"generation": 1})), "dc_b": kv()}, 2, "has no active_datacenter", None),
-    ("warm-three-dcs", "warm_standby", ["dc_a", "dc_b", "dc_c"], {"primary_datacenter": "dc_a"},
-     {"dc_a": kv(state(3, "dc_c")), "dc_b": kv(state(3, "dc_c")), "dc_c": DOWN}, 0, "dc_c", True),
     ("warm-primary-not-in-inventory", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_x"},
      {"dc_a": kv(), "dc_b": kv()}, 2, "initial active datacenter 'dc_x' is not in the inventory", None),
+    # warm_standby with an arbiter: three voters, and Ansible cannot read the arbiter
+    ("warm-arbiter-both-agree", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a", "_arbiter": True},
+     {"dc_a": kv(state(8, "dc_b")), "dc_b": kv(state(8, "dc_b"))}, 0, "dc_b", True),
+    ("warm-arbiter-stale-generation-on-reachable-side", "warm_standby", ["dc_a", "dc_b"],
+     {"primary_datacenter": "dc_a", "_arbiter": True},
+     {"dc_a": kv(state(7, "dc_a")), "dc_b": DOWN}, 2, "held by 1 of 3 voters", None),
+    ("warm-arbiter-differing-generation", "warm_standby", ["dc_a", "dc_b"],
+     {"primary_datacenter": "dc_a", "_arbiter": True},
+     {"dc_a": kv(state(7, "dc_a")), "dc_b": kv(state(8, "dc_b"))}, 2, "dcctl/state differs between datacenters", None),
+    ("warm-arbiter-no-state-bootstrap", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a", "_arbiter": True},
+     {"dc_a": kv(), "dc_b": kv()}, 0, "dc_a", False),
+    ("warm-arbiter-3dcs-two-agree-one-down", "warm_standby", ["dc_a", "dc_b", "dc_c"],
+     {"primary_datacenter": "dc_a", "_arbiter": True},
+     {"dc_a": kv(state(3, "dc_c")), "dc_b": kv(state(3, "dc_c")), "dc_c": DOWN}, 2, "held by 2 of 4 voters", None),
+    ("warm-arbiter-3dcs-all-agree", "warm_standby", ["dc_a", "dc_b", "dc_c"],
+     {"primary_datacenter": "dc_a", "_arbiter": True},
+     {"dc_a": kv(state(3, "dc_c")), "dc_b": kv(state(3, "dc_c")), "dc_c": kv(state(3, "dc_c"))}, 0, "dc_c", True),
+    ("warm-three-dcs", "warm_standby", ["dc_a", "dc_b", "dc_c"], {"primary_datacenter": "dc_a"},
+     {"dc_a": kv(state(3, "dc_c")), "dc_b": kv(state(3, "dc_c")), "dc_c": DOWN}, 0, "dc_c", True),
+    ("warm-three-dcs-one-reachable", "warm_standby", ["dc_a", "dc_b", "dc_c"], {"primary_datacenter": "dc_a"},
+     {"dc_a": kv(state(3, "dc_c")), "dc_b": DOWN, "dc_c": DOWN}, 2, "held by 1 of 3 voters", None),
+    # several consul_server hosts per datacenter
+    ("warm-first-server-down", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a", "_first_down": True},
+     {"dc_a": kv(state(8, "dc_b")), "dc_b": kv(state(8, "dc_b"))}, 0, "dc_b", True),
+    ("warm-all-servers-of-a-dc-down", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a", "_first_down": True},
+     {"dc_a": kv(state(8, "dc_b")), "dc_b": DOWN}, 2, "held by 1 of 2 voters", None),
+    # without webitel_dcctl the KV is not read
+    ("warm-no-dcctl-uses-primary", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a", "_no_dcctl": True},
+     {"dc_a": DOWN, "dc_b": kv(state(8, "dc_b"))}, 0, "dc_a", False),
+    ("stretch-no-dcctl-uses-own-datacenter", "stretch", ["dc1", "dc2", "dc3"], {"datacenter": "dc2", "_no_dcctl": True},
+     {"global": DOWN}, 0, "dc2", False),
+    ("failover-uses-own-datacenter", "failover", ["dc1"], {"datacenter": "dc1"},
+     {"dc1": DOWN}, 0, "dc1", False),
+    # explicit override
+    ("override-skips-resolution", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a", "_active": "dc_b"},
+     {"dc_a": DOWN, "dc_b": DOWN}, 0, "dc_b", False),
+    ("override-unknown-datacenter", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a", "_active": "dc_x"},
+     {"dc_a": DOWN, "dc_b": DOWN}, 2, "'dc_x' is not a datacenter of the inventory", None),
     # stretch: one global Consul
     ("stretch-state", "stretch", ["dc1", "dc2", "dc3"], {},
      {"global": kv(state(4, "dc2"), OK_OP)}, 0, "dc2", True),
@@ -143,21 +187,48 @@ def closed_port():
 
 
 def inventory(profile, dcs, extra, ports):
-    """Inventory with one Consul server per datacenter; ports maps a scope to its Consul port."""
+    """Inventory with a Consul server per datacenter; ports maps a scope to its Consul port.
+
+    Options in extra: _arbiter adds an arbiter host outside the datacenters,
+    _first_down puts a second Consul server per datacenter whose first one is
+    down, _no_dcctl leaves out the webitel_dcctl hosts.
+    """
+    extra = dict(extra)
+    arbiter = extra.pop("_arbiter", False)
+    first_down = extra.pop("_first_down", False)
+    no_dcctl = extra.pop("_no_dcctl", False)
+    extra.pop("_active", None)
     hosts = {}
     children = {}
+    consul = []
+    dcctl = []
     for i, dc in enumerate(dcs):
-        host = "h%d" % i
+        names = []
+        if first_down:
+            hosts["d%d" % i] = {"datacenter": dc, "topology_consul_kv_port": closed_port(),
+                                "ansible_default_ipv4": {"address": "127.0.0.1"}}
+            names.append("d%d" % i)
         port = ports["global"] if profile == "stretch" else ports[dc]
-        hosts[host] = {"datacenter": dc, "topology_consul_kv_port": port,
-                       "ansible_default_ipv4": {"address": "127.0.0.1"}}
-        children[dc] = {"hosts": {host: {}}}
-    children["consul_server"] = {"hosts": {h: {} for h in hosts}}
+        hosts["h%d" % i] = {"datacenter": dc, "topology_consul_kv_port": port,
+                            "ansible_default_ipv4": {"address": "127.0.0.1"}}
+        names.append("h%d" % i)
+        children[dc] = {"hosts": {n: {} for n in names}}
+        consul += names
+        dcctl.append("h%d" % i)
+    children["consul_server"] = {"hosts": {h: {} for h in consul}}
+    if not no_dcctl:
+        children["webitel_dcctl"] = {"hosts": {h: {} for h in dcctl}}
+    if arbiter:
+        hosts["arb"] = {}
+        children["webitel_dcctl_arbiter"] = {"hosts": {"arb": {}}}
     return {"all": {"vars": {"topology_profile": profile, "dns_upstream_servers": ["10.0.0.1"], **extra},
                     "hosts": hosts, "children": children}}
 
 
-def run(name, profile, dcs, extra, consuls, rc_want, want, present_want, tmp):
+ENV = dict(os.environ, ANSIBLE_CACHE_PLUGIN="memory")
+
+
+def start(consuls):
     servers = []
     ports = {}
     for scope, answers in consuls.items():
@@ -166,13 +237,20 @@ def run(name, profile, dcs, extra, consuls, rc_want, want, present_want, tmp):
         else:
             servers.append(serve(answers))
             ports[scope] = servers[-1].server_address[1]
+    return servers, ports
+
+
+def run(name, profile, dcs, extra, consuls, rc_want, want, present_want, tmp):
+    servers, ports = start(consuls)
     inv = os.path.join(tmp, name + ".yml")
     out = os.path.join(tmp, name + ".json")
     with open(inv, "w") as f:
         json.dump(inventory(profile, dcs, extra, ports), f)
-    proc = subprocess.run(
-        ["ansible-playbook", "-i", inv, "-e", "out_file=" + out, "tests/active-datacenter.yml"],
-        cwd=ANSIBLE_DIR, capture_output=True, text=True, check=False)
+    args = ["ansible-playbook", "-i", inv, "-e", "out_file=" + out]
+    if "_active" in extra:
+        args += ["-e", "active_datacenter=" + extra["_active"]]
+    proc = subprocess.run(args + ["tests/active-datacenter.yml"], cwd=ANSIBLE_DIR, env=ENV,
+                          capture_output=True, text=True, check=False)
     for server in servers:
         server.shutdown()
     output = proc.stdout + proc.stderr
@@ -191,6 +269,66 @@ def run(name, profile, dcs, extra, consuls, rc_want, want, present_want, tmp):
     return None
 
 
+# The role's tasks/main.yml facts follow the active datacenter: name, profile,
+# datacenters, answers of the Consul, expected facts per host.
+FACTS = [
+    ("facts-warm-active-b", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
+     kv(state(8, "dc_b"), OK_OP),
+     {"h0": {"patroni_is_standby_dc": True, "_topology_patroni_primary_hosts": ["h1"],
+             "_topology_haproxy_primary_dc_hosts": ["h1"]},
+      "h1": {"patroni_is_standby_dc": False, "_topology_patroni_primary_hosts": ["h1"],
+             "_topology_haproxy_primary_dc_hosts": ["h1"]}}),
+    ("facts-warm-active-a", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_b"},
+     kv(state(8, "dc_a"), OK_OP),
+     {"h0": {"patroni_is_standby_dc": False, "_topology_patroni_primary_hosts": ["h0"],
+             "_topology_haproxy_primary_dc_hosts": ["h0"]},
+      "h1": {"patroni_is_standby_dc": True, "_topology_patroni_primary_hosts": ["h0"],
+             "_topology_haproxy_primary_dc_hosts": ["h0"]}}),
+    ("facts-warm-no-state-uses-primary", "warm_standby", ["dc_a", "dc_b"], {"primary_datacenter": "dc_a"},
+     kv(),
+     {"h0": {"patroni_is_standby_dc": False, "_topology_patroni_primary_hosts": ["h0"],
+             "_topology_haproxy_primary_dc_hosts": ["h0"]},
+      "h1": {"patroni_is_standby_dc": True, "_topology_patroni_primary_hosts": ["h0"],
+             "_topology_haproxy_primary_dc_hosts": ["h0"]}}),
+    ("facts-stretch-never-standby", "stretch", ["dc1", "dc2", "dc3"], {},
+     kv(state(4, "dc2"), OK_OP),
+     {h: {"patroni_is_standby_dc": False, "_topology_patroni_primary_hosts": ["h1"],
+          "_topology_haproxy_primary_dc_hosts": ["h1"]} for h in ("h0", "h1", "h2")}),
+]
+
+
+def run_facts(name, profile, dcs, extra, answers, want, tmp):
+    servers, ports = start({scope: answers for scope in dcs + ["global"]})
+    inv = inventory(profile, dcs, extra, ports)
+    for host in inv["all"]["hosts"].values():
+        host["ansible_connection"] = "local"
+    inv["all"]["vars"].update(webitel_version="26.06", nginx_site_name="x", pg_major="18",
+                              external_opensips_host="192.0.2.1", external_amqp_host="192.0.2.2",
+                              external_flow_manager_host="192.0.2.3", external_storage_host="192.0.2.4",
+                              webitel_pg_user="u", webitel_pg_password="p", webitel_pg_db="d",
+                              webitel_amqp_user="u", webitel_amqp_password="p")
+    hosts = list(inv["all"]["hosts"])
+    inv["all"]["children"]["patroni"] = {"hosts": {h: {} for h in hosts}}
+    inv["all"]["children"]["haproxy"] = {"hosts": {h: {} for h in hosts}}
+    path = os.path.join(tmp, name + ".yml")
+    with open(path, "w") as f:
+        json.dump(inv, f)
+    outdir = os.path.join(tmp, name)
+    os.makedirs(outdir)
+    proc = subprocess.run(["ansible-playbook", "-i", path, "-e", "out_dir=" + outdir, "tests/active-datacenter-facts.yml"],
+                          cwd=ANSIBLE_DIR, env=ENV, capture_output=True, text=True, check=False)
+    for server in servers:
+        server.shutdown()
+    if proc.returncode != 0:
+        return "rc=%d\n%s" % (proc.returncode, (proc.stdout + proc.stderr)[-1500:])
+    for host, facts in want.items():
+        with open(os.path.join(outdir, host + ".json")) as f:
+            got = json.load(f)
+        if got != facts:
+            return "%s: got %s, expected %s" % (host, got, facts)
+    return None
+
+
 def main():
     failed = 0
     with tempfile.TemporaryDirectory() as tmp:
@@ -201,6 +339,13 @@ def main():
                 print("FAIL active-datacenter %s: %s" % (scenario[0], error))
             else:
                 print("ok   active-datacenter %s" % scenario[0])
+        for case in FACTS:
+            error = run_facts(*case, tmp)
+            if error:
+                failed = 1
+                print("FAIL active-datacenter %s: %s" % (case[0], error))
+            else:
+                print("ok   active-datacenter %s" % case[0])
     return failed
 
 
