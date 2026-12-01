@@ -1,0 +1,17 @@
+---
+# Runs the active datacenter resolution of the topology role and writes the
+# resulting facts to out_file. Driven by tests/active_datacenter_test.py.
+- name: Resolve the active datacenter
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Include the role tasks
+      ansible.builtin.include_role:
+        name: topology
+        tasks_from: active_datacenter
+
+    - name: Write the facts
+      ansible.builtin.copy:
+        dest: "{{ out_file }}"
+        content: "{{ {'active_datacenter': active_datacenter, 'dcctl_state_present': dcctl_state_present | default(none)} | to_json }}"
+        mode: "0600"

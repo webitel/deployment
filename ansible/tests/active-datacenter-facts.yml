@@ -1,0 +1,23 @@
+---
+# Runs the whole topology role and writes the facts that follow the active
+# datacenter to out_dir/<host>.json. Driven by tests/active_datacenter_test.py.
+- name: Resolve topology facts
+  hosts: all
+  gather_facts: false
+  pre_tasks:
+    - name: Stand in for gathered facts
+      ansible.builtin.set_fact:
+        ansible_facts:
+          distribution_major_version: "12"
+  roles:
+    - topology
+  post_tasks:
+    - name: Write the facts
+      ansible.builtin.copy:
+        dest: "{{ out_dir }}/{{ inventory_hostname }}.json"
+        content: >-
+          {{ {'patroni_is_standby_dc': patroni_is_standby_dc | bool,
+              '_topology_patroni_primary_hosts': _topology_patroni_primary_hosts | sort,
+              '_topology_haproxy_primary_dc_hosts': _topology_haproxy_primary_dc_hosts | sort} | to_json }}
+        mode: "0600"
+      delegate_to: localhost
