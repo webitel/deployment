@@ -18,6 +18,43 @@ Two entry points:
     tasks_from: validate
 ```
 
+## Active datacenter
+
+`tasks/active_datacenter.yml` sets `active_datacenter` and `dcctl_state_present`.
+`active_datacenter` replaces `primary_datacenter` for everything that depends on which
+datacenter serves: the Patroni standby flag (`patroni_is_standby_dc`), the primary
+Patroni and HAProxy hosts and the Grafana flag. `primary_datacenter` is only the initial
+state of `warm_standby`.
+
+- `singlehost`, `multihost`, `failover`: the only datacenter; no read.
+- `warm_standby`, `stretch`: reads `dcctl/state` and `dcctl/op` from Consul KV on port
+  8500 (the first server of each datacenter that answers; `stretch` has one Consul for
+  all) from the controller. The key format is in `docs/kv-format.md` of dcctl.
+
+The play stops, instead of guessing, when:
+
+- a `dcctl/op` is not `SUCCEEDED`, `FAILED` or `ABANDONED` (an operation is running or
+  its state is unknown);
+- `dcctl/state` differs in `generation` or `active_datacenter` between datacenters;
+- a `dcctl/state` is unreadable, or names a datacenter that is not in the inventory;
+- no `dcctl/state` exists and a datacenter's Consul could not be read.
+
+With no `dcctl/state` anywhere, every datacenter read, `dcctl_state_present` is `false`
+and `active_datacenter` is the initial one: `primary_datacenter` for `warm_standby`,
+`bootstrap_active_datacenter` for `stretch` (which has no `primary_datacenter`; set it
+to the datacenter whose Patroni will lead). Once `dcctl init` has written the state,
+both variables are ignored.
+
+| Variable | Where | When |
+|---|---|---|
+| `bootstrap_active_datacenter` | `group_vars/all/main.yml` | `stretch`, until `dcctl/state` exists |
+| `dcctl_first_install` | `-e` on the command line | first install, when Consul does not exist yet |
+| `topology_consul_kv_port` | host | Consul HTTP port when it is not 8500 |
+
+`dcctl_first_install: true` lets the unreachable datacenters count as having no state, so
+the first run can start before Consul is installed. It fails the play if a `dcctl/state`
+turns up, so remove it after the first run.
+
 ## `vars/main.yml` — deployment profiles
 
 `topology_profiles` defines each deployment profile: datacenter and host bounds, `db`

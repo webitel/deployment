@@ -1,0 +1,80 @@
+---
+# Resolves active_datacenter and dcctl_state_present.
+#
+# warm_standby and stretch read dcctl/state and dcctl/op from Consul KV; the
+# other profiles have one datacenter, which is the active one.
+
+- name: Resolve the active datacenter without dcctl # noqa: var-naming[no-role-prefix]
+  ansible.builtin.set_fact:
+    active_datacenter: "{{ datacenter }}"
+    dcctl_state_present: false
+  when: topology_profile not in ['warm_standby', 'stretch']
+
+- name: Resolve the active datacenter from dcctl state
+  when: topology_profile in ['warm_standby', 'stretch']
+  block:
+    # stretch has one Consul across all datacenters. The arbiter host stands
+    # outside the datacenters and is not one of them.
+    - name: Collect the Consul servers to read
+      ansible.builtin.set_fact:
+        _topology_kv_dcs: >-
+          {{ groups['all'] | default([]) | difference(groups['webitel_dcctl_arbiter'] | default([]))
+             | map('extract', hostvars) | map(attribute='datacenter', default='dc1')
+             | map('string') | unique | sort }}
+        _topology_kv_targets: >-
+          {%- set out = [] -%}
+          {%- for h in groups['consul_server'] | default([]) -%}
+          {%-   for key in ['state', 'op'] -%}
+          {%-     set _ = out.append({
+                    'scope': ('global' if topology_profiles[topology_profile].dcs_scope == 'global' else hostvars[h].datacenter | default('dc1') | string),
+                    'server': h,
+                    'key': key,
+                    'address': (hostvars[h].ansible_default_ipv4 | default({})).address
+                               | default(hostvars[h].ansible_host | default(h)),
+                    'port': hostvars[h].topology_consul_kv_port | default(8500)}) -%}
+          {%-   endfor -%}
+          {%- endfor -%}
+          {{ out }}
+      run_once: true
+
+    # 200 holds the key, 404 means it does not exist; anything else, or no
+    # answer, is an unreachable Consul and is judged by the filter.
+    - name: Read dcctl keys from Consul KV
+      ansible.builtin.uri:
+        url: "http://{{ item.address }}:{{ item.port }}/v1/kv/dcctl/{{ item.key }}?raw"
+        method: GET
+        return_content: true
+        timeout: 5
+        use_proxy: false
+      register: _topology_kv_reads
+      failed_when: false
+      changed_when: false
+      check_mode: false
+      loop: "{{ _topology_kv_targets }}"
+      loop_control:
+        label: "{{ item.scope }}/{{ item.server }}/{{ item.key }}"
+      run_once: true
+      delegate_to: localhost
+
+    - name: Pick the active datacenter from the keys
+      ansible.builtin.set_fact:
+        _topology_active_dc: >-
+          {{ _topology_kv_reads.results
+             | dcctl_active_datacenter(
+                 (['global'] if topology_profiles[topology_profile].dcs_scope == 'global' else _topology_kv_dcs), _topology_kv_dcs,
+                 (primary_datacenter | default('')) if topology_profile == 'warm_standby'
+                   else (bootstrap_active_datacenter | default('')),
+                 dcctl_first_install | default(false) | bool) }}
+      run_once: true
+
+    - name: Stop when the active datacenter is ambiguous
+      ansible.builtin.fail:
+        msg: "Cannot determine the active datacenter: {{ _topology_active_dc.error }}"
+      when: _topology_active_dc.error | length > 0
+      run_once: true
+
+    - name: Set the active datacenter # noqa: var-naming[no-role-prefix]
+      ansible.builtin.set_fact:
+        active_datacenter: "{{ _topology_active_dc.active_datacenter }}"
+        dcctl_state_present: "{{ _topology_active_dc.state_present }}"
+      run_once: true
