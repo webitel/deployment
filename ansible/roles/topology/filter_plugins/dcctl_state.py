@@ -30,19 +30,36 @@ def _first_answer(reads, scope, key):
     return None
 
 
-def dcctl_active_datacenter(reads, scopes, datacenters, initial, first_install=False):
+def _endpoints(reads, scope):
+    """Lists "address:port (status)" of every read of a scope, for messages."""
+    seen = []
+    for read in reads:
+        item = read.get("item") or {}
+        if item.get("scope") == scope:
+            text = "%s:%s (status %s)" % (item.get("address"), item.get("port"), read.get("status"))
+            if text not in seen:
+                seen.append(text)
+    return ", ".join(seen)
+
+
+def dcctl_active_datacenter(reads, scopes, datacenters, initial, first_install=False, voters=None):
     """Returns {active_datacenter, state_present, error}; error is empty on success.
 
     reads:         uri results; each item has scope (datacenter, or "global" in
-                   stretch), server and key (state or op).
+                   stretch), server, address, port and key (state or op).
     scopes:        names of the scopes that must be read.
     datacenters:   datacenters of the inventory.
     initial:       active datacenter when no dcctl/state exists, or empty.
-    first_install: Consul may not exist yet, so unreachable scopes are tolerated
-                   while no dcctl/state exists anywhere.
+    first_install: Consul may not exist yet, so a scope that refuses every
+                   connection counts as having no state. An HTTP error does not.
+    voters:        number of dcctl voters (datacenters, plus the arbiter, which
+                   cannot be read); a state is accepted only from a strict
+                   majority of them. Defaults to the number of scopes.
     """
     if not isinstance(reads, list):
         raise AnsibleFilterError("dcctl_active_datacenter: reads must be a list")
+    if voters is None:
+        voters = len(scopes)
 
     def fail(message):
         return {"active_datacenter": "", "state_present": False, "error": message}
@@ -78,19 +95,26 @@ def dcctl_active_datacenter(reads, scopes, datacenters, initial, first_install=F
                 return fail("dcctl/state in %s has no active_datacenter" % scope)
             states[scope] = (generation, active)
 
+    where = "; ".join("%s: %s" % (scope, _endpoints(reads, scope)) for scope in unreachable)
+    override = (
+        "Check the real state with 'webitel-dcctl status'; if you know the active datacenter, "
+        "pass it explicitly with -e active_datacenter=<datacenter>."
+    )
+
     if len(set(states.values())) > 1:
         shown = ", ".join(
             "%s: generation %d, active %s" % (scope, gen, active) for scope, (gen, active) in sorted(states.items())
         )
-        return fail("dcctl/state differs between datacenters (%s). Resolve it with dcctl before deploying." % shown)
+        return fail("dcctl/state differs between datacenters (%s). %s" % (shown, override))
 
     if states:
-        if first_install:
+        generation, active = next(iter(states.values()))
+        if len(states) * 2 <= voters:
             return fail(
-                "dcctl_first_install is set, but dcctl/state exists in %s. Remove dcctl_first_install."
-                % ", ".join(sorted(states))
+                "dcctl/state (generation %d, active %s) is held by %d of %d voters, which is not a majority. "
+                "The others did not answer (%s), have no state, or cannot be read (the arbiter). %s"
+                % (generation, active, len(states), voters, where or "none", override)
             )
-        active = next(iter(states.values()))[1]
         if active not in datacenters:
             return fail(
                 "dcctl/state names datacenter '%s', which is not in the inventory (%s)."
@@ -98,12 +122,26 @@ def dcctl_active_datacenter(reads, scopes, datacenters, initial, first_install=F
             )
         return {"active_datacenter": active, "state_present": True, "error": ""}
 
-    if unreachable and not first_install:
-        return fail(
-            "dcctl/state was not found in the reachable datacenters, and Consul KV could not be read in: %s. "
-            "The active datacenter cannot be told. Restore access to Consul on port 8500, or set "
-            "dcctl_first_install: true if the cluster is not installed yet." % ", ".join(unreachable)
-        )
+    if unreachable:
+        if not first_install:
+            return fail(
+                "dcctl/state was not found in the reachable datacenters, and Consul KV could not be read in: %s. "
+                "The active datacenter cannot be told. Restore access to Consul, or set "
+                "dcctl_first_install: true if the cluster is not installed yet. %s" % (where, override)
+            )
+        refusing = [
+            scope for scope in unreachable
+            if any(
+                (r.get("item") or {}).get("scope") == scope and r.get("status") != -1 for r in reads
+            )
+        ]
+        if refusing:
+            return fail(
+                "dcctl_first_install is set, but Consul answers with an HTTP error in: %s. "
+                "A Consul that answers exists; fix it, or remove dcctl_first_install." % "; ".join(
+                    "%s: %s" % (scope, _endpoints(reads, scope)) for scope in refusing
+                )
+            )
 
     if not initial:
         return fail(
