@@ -46,7 +46,7 @@ inventory uses `127.0.0.1`.
 
 For `provided` / `self_signed` the role adds, in managed `blockinfile` regions:
 
-- `listen 443 ssl http2` + `ssl_certificate` / `ssl_certificate_key` into the existing content `server{}`, and
+- `listen 443 ssl` + `http2 on` + `ssl_certificate` / `ssl_certificate_key` into the existing content `server{}`, and
 - a separate `server{}` on `:80` that `return 301`s to `https://$host$request_uri`.
 
 Changing `nginx_tls_cert_path` or `nginx_site_name` re-renders these regions. In `letsencrypt` mode `certbot --nginx --redirect` configures TLS.
