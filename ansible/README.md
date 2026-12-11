@@ -49,7 +49,7 @@ ansible-playbook -i inventories/production site.yml --ask-vault-pass
 | Variable | Where | When |
 |---|---|---|
 | `topology_profile` | `group_vars/all/main.yml` | always |
-| `webitel_version` | `group_vars/all/main.yml` | always, `MAJOR.MINOR` (e.g. `26.06`) |
+| `webitel_version` | `group_vars/all/main.yml` | always, `MAJOR.MINOR` (e.g. `26.10`) |
 | `nginx_site_name` | `group_vars/all/main.yml` | always |
 | `vault_*` keys | `group_vars/all/vault.yml` | always, see "Secrets and vault" |
 | `services` | each host in the inventory file | always |
@@ -280,7 +280,7 @@ The NGINX, OpenSIPS, rtpengine and FreeSWITCH configs are downloaded from
 https://raw.githubusercontent.com/webitel/deployment/refs/heads/{{ webitel_config_branch }}
 ```
 
-`webitel_config_branch` defaults to `v<YY>.<MM>` of `webitel_version` (`26.06` → `v26.06`).
+`webitel_config_branch` defaults to `v<YY>.<MM>` of `webitel_version` (`26.10` → `v26.10`).
 Set it in `group_vars/all/main.yml` to use another branch.
 
 Each config is downloaded while the marker `/etc/<service>/.bootstrap` is absent

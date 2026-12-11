@@ -28,7 +28,7 @@
           - ansible_facts.distribution_major_version in ['12', '13']
         fail_msg: >-
           Unsupported OS: {{ ansible_facts.distribution }} {{ ansible_facts.distribution_major_version }}.
-          Webitel 26.06 supports Debian 12 (PostgreSQL 15) and Debian 13 (PostgreSQL 18).
+          Webitel {{ webitel_version }} supports Debian 12 (PostgreSQL 15) and Debian 13 (PostgreSQL 18).
         quiet: true
 
     - name: Preflight | Database hosts must run the same Debian release
