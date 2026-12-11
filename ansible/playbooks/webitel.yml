@@ -2,6 +2,14 @@
 - name: Resolve cluster topology facts
   ansible.builtin.import_playbook: topology.yml
 
+- name: Webitel encryption keys
+  hosts: webitel_core:webitel_engine:webitel_flow_manager:webitel_storage:webitel_messages
+  become: true
+  any_errors_fatal: "{{ fail_fast | default(true) }}"
+  environment: "{{ proxy_env | default({}) }}"
+  roles:
+    - { role: webitel_crypto, tags: [webitel_crypto] }
+
 - name: Webitel core (api, app, uac)
   hosts: webitel_core
   become: true

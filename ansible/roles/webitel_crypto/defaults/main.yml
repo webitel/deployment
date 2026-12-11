@@ -1,0 +1,5 @@
+---
+# Controller-side, git-ignored: the copy of the keys every host gets.
+webitel_crypto_local_dir: "{{ inventory_dir }}/crypto"
+
+webitel_crypto_dir: /var/lib/webitel/crypto

@@ -49,7 +49,7 @@ ansible-playbook -i inventories/production site.yml --ask-vault-pass
 | Variable | Where | When |
 |---|---|---|
 | `topology_profile` | `group_vars/all/main.yml` | always |
-| `webitel_version` | `group_vars/all/main.yml` | always, `MAJOR.MINOR` (e.g. `26.06`) |
+| `webitel_version` | `group_vars/all/main.yml` | always, `MAJOR.MINOR` (e.g. `26.10`) |
 | `nginx_site_name` | `group_vars/all/main.yml` | always |
 | `vault_*` keys | `group_vars/all/vault.yml` | always, see "Secrets and vault" |
 | `services` | each host in the inventory file | always |
@@ -183,6 +183,7 @@ vault_webitel_repo_s3_secret_key: "..."
 vault_freeswitch_signalwire_key: "pat_..."
 vault_webitel_cookie_seed: "<random>"               # openssl rand -hex 32
 vault_webitel_pg_password: "<random>"               # PostgreSQL app user
+vault_webitel_pg_proxy_password: "<random>"         # OpenSIPS DB user; letters, digits, . _ ~ -
 vault_webitel_amqp_password: "<random>"             # RabbitMQ user
 vault_grafana_admin_password: "<random>"
 vault_grafana_db_password: "<random>"               # Grafana backend DB user
@@ -208,6 +209,20 @@ ansible-vault edit inventories/production/group_vars/all/vault.yml      # later
 ansible-playbook -i inventories/production site.yml --ask-vault-pass
 ansible-playbook -i inventories/production site.yml --vault-password-file ~/.vault_pass
 ```
+
+## Encryption
+
+Secrets in the database are stored encrypted. engine, flow_manager, storage, core and messages
+read two keys from `/var/lib/webitel/crypto` on their hosts: `.cipher` encrypts values,
+`.search` builds the search tokens. The `webitel_crypto` role generates them on the first run
+(`webitel-cryptoctl keygen`), keeps a copy in `inventories/<name>/crypto/` on the controller
+and puts it on every host before the services start.
+
+- Encryption can not be undone: without the cipher key the encrypted data is lost, and a changed
+  search key invalidates every search token. Keep a copy of `inventories/<name>/crypto/` outside
+  the controller.
+- Without the local copy the role takes the keys from a host that has them. A host key that
+  differs from the local copy stops the run.
 
 ## Packages
 
@@ -265,7 +280,7 @@ The NGINX, OpenSIPS, rtpengine and FreeSWITCH configs are downloaded from
 https://raw.githubusercontent.com/webitel/deployment/refs/heads/{{ webitel_config_branch }}
 ```
 
-`webitel_config_branch` defaults to `v<YY>.<MM>` of `webitel_version` (`26.06` → `v26.06`).
+`webitel_config_branch` defaults to `v<YY>.<MM>` of `webitel_version` (`26.10` → `v26.10`).
 Set it in `group_vars/all/main.yml` to use another branch.
 
 Each config is downloaded while the marker `/etc/<service>/.bootstrap` is absent
@@ -296,11 +311,8 @@ the rtpengine ng port (`rtpengine_ng_port`, 60000/udp) with your firewall.
 
 ## After the run
 
-The last play prints the server identifier from `<webitel_public_url>/api/srvinfo`. Copy it
-and create a license request on the Support Portal.
-
-The request checks the TLS certificate only when `nginx_tls_mode` is `letsencrypt`; set
-`webitel_srvinfo_validate_certs` to override.
+The last play prints the server identifier (`webitel pgphost` on the first `webitel_core`
+host). Copy it and create a license request on the Support Portal.
 
 ## Verification commands
 
@@ -359,7 +371,7 @@ The infrastructure roles below have per-phase tags:
 Webitel services are tagged differently: one tag per service
 (`webitel_core`, `webitel_engine`, `webitel_call_center`, `webitel_flow_manager`,
 `webitel_storage`, `webitel_messages`, `webitel_logger`, `webitel_cases`,
-`webitel_media_exporter`, `webitel_storage_key`) selects *which* services run,
+`webitel_media_exporter`, `webitel_storage_key`, `webitel_crypto`) selects *which* services run,
 and the shared `install` / `configure` tags select *which phase*. Combine them.
 `webitel_verify` checks that the Webitel units are running.
 

@@ -32,6 +32,10 @@ haproxy_pg_rw_port: 6432
 haproxy_pg_ro_port: 6433
 haproxy_amqp_port: 5673
 
+# Account the Webitel packages run under (User=/Group= in their units).
+webitel_service_user: webitel-svc # noqa: var-naming[no-role-prefix]
+webitel_service_group: webitel-svc # noqa: var-naming[no-role-prefix]
+
 # PKI CA/cert directory on target hosts, shared by consul/nomad/patroni/haproxy.
 pki_remote_dir: /etc/ssl/app
 # Group that can read PKI node keys (mode 0640).
@@ -56,7 +60,6 @@ webitel_engine_grpc_port: 10008
 webitel_call_center_grpc_port: 10009
 webitel_flow_manager_esl_port: 10010
 webitel_flow_manager_grpc_port: 10011
-webitel_flow_manager_web_port: 10012
 webitel_storage_internal_port: 10013
 webitel_storage_public_port: 10014
 webitel_storage_grpc_port: 10015

@@ -57,6 +57,11 @@
   ansible.builtin.set_fact:
     webitel_config_src_dir: "{{ webitel_config_src_dir }}"
 
+- name: Freeze the service account # noqa: var-naming[no-role-prefix]
+  ansible.builtin.set_fact:
+    webitel_service_user: "{{ webitel_service_user }}"
+    webitel_service_group: "{{ webitel_service_group }}"
+
 - name: Freeze APT mirror settings # noqa: var-naming[no-role-prefix]
   no_log: true
   ansible.builtin.set_fact:
@@ -75,7 +80,6 @@
     webitel_engine_websocket_port: "{{ webitel_engine_websocket_port }}"
     webitel_call_center_grpc_port: "{{ webitel_call_center_grpc_port }}"
     webitel_flow_manager_grpc_port: "{{ webitel_flow_manager_grpc_port }}"
-    webitel_flow_manager_web_port: "{{ webitel_flow_manager_web_port }}"
     webitel_flow_manager_esl_port: "{{ webitel_flow_manager_esl_port }}"
     webitel_storage_grpc_port: "{{ webitel_storage_grpc_port }}"
     webitel_storage_public_port: "{{ webitel_storage_public_port }}"
@@ -129,6 +133,15 @@
          | selectattr('datacenter', 'defined')
          | selectattr('datacenter', '==', datacenter)
          | map(attribute='inventory_hostname') | list }}
+    _topology_rabbitmq_dc_hosts: >-
+      {{ groups['rabbitmq'] | default([]) | map('extract', hostvars)
+         | selectattr('datacenter', 'defined')
+         | selectattr('datacenter', '==', datacenter)
+         | map(attribute='inventory_hostname') | list }}
+
+- name: Resolve the queue type of webitel services # noqa: var-naming[no-role-prefix]
+  ansible.builtin.set_fact:
+    webitel_amqp_queue_type: "{{ 'quorum' if _topology_rabbitmq_dc_hosts | length > 1 else 'classic' }}"
 
 - name: Assert dependency sources are resolvable
   ansible.builtin.assert:
@@ -238,11 +251,6 @@
                if webitel_pg_replica_host | length > 0 else webitel_pg_dsn_base) }}
     webitel_public_url: >-
       {{ webitel_public_url if webitel_public_url is defined else webitel_public_url_default }}
-
-- name: Resolve srvinfo URL
-  ansible.builtin.set_fact:
-    webitel_srvinfo_url: >-
-      {{ external_srvinfo_url if external_srvinfo_url is defined else webitel_public_url }}
 
 - name: Resolve no_proxy list for install-time proxy
   ansible.builtin.set_fact:
