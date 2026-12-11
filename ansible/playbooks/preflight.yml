@@ -261,17 +261,21 @@
         that:
           - webitel_pg_user | default('') | select('in', _forbidden_user) | list | length == 0
           - (webitel_pg_password | default(vault_webitel_pg_password | default('webitel'))) | select('in', _forbidden_pass) | list | length == 0
-          - (webitel_pg_proxy_password | default(vault_webitel_pg_proxy_password | default(''))) | select('in', _forbidden_pass) | list | length == 0
+          - _proxy_password is match('^[A-Za-z0-9._~-]+$')
           - webitel_amqp_user | default('') | select('in', _forbidden_user) | list | length == 0
           - (webitel_amqp_password | default(vault_webitel_amqp_password | default('webitel'))) | select('in', _forbidden_pass) | list | length == 0
         fail_msg: >-
           Credentials contain characters that break opensips.cfg/URL rewrite.
           Login (webitel_pg_user / webitel_amqp_user): no @ : " or space.
-          Password (webitel_pg_password / webitel_pg_proxy_password / webitel_amqp_password): no @ " / ? # % \ or space.
+          Password (webitel_pg_password / webitel_amqp_password): no @ " / ? # % \ or space.
+          webitel_pg_proxy_password (default: webitel_pg_password): only letters, digits and . _ ~ -
         quiet: true
       vars:
         _forbidden_user: '@:" '
         _forbidden_pass: '@" /?#%\'
+        _proxy_password: >-
+          {{ webitel_pg_proxy_password | default(vault_webitel_pg_proxy_password
+             | default(webitel_pg_password | default(vault_webitel_pg_password | default('webitel')))) }}
       run_once: true
 
     - name: Preflight | Every host must have a default IPv4 address
