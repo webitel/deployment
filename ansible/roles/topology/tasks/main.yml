@@ -80,7 +80,6 @@
     webitel_engine_websocket_port: "{{ webitel_engine_websocket_port }}"
     webitel_call_center_grpc_port: "{{ webitel_call_center_grpc_port }}"
     webitel_flow_manager_grpc_port: "{{ webitel_flow_manager_grpc_port }}"
-    webitel_flow_manager_web_port: "{{ webitel_flow_manager_web_port }}"
     webitel_flow_manager_esl_port: "{{ webitel_flow_manager_esl_port }}"
     webitel_storage_grpc_port: "{{ webitel_storage_grpc_port }}"
     webitel_storage_public_port: "{{ webitel_storage_public_port }}"

@@ -60,7 +60,6 @@ webitel_engine_grpc_port: 10008
 webitel_call_center_grpc_port: 10009
 webitel_flow_manager_esl_port: 10010
 webitel_flow_manager_grpc_port: 10011
-webitel_flow_manager_web_port: 10012
 webitel_storage_internal_port: 10013
 webitel_storage_public_port: 10014
 webitel_storage_grpc_port: 10015
