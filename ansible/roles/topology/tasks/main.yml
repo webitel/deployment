@@ -252,11 +252,6 @@
     webitel_public_url: >-
       {{ webitel_public_url if webitel_public_url is defined else webitel_public_url_default }}
 
-- name: Resolve srvinfo URL
-  ansible.builtin.set_fact:
-    webitel_srvinfo_url: >-
-      {{ external_srvinfo_url if external_srvinfo_url is defined else webitel_public_url }}
-
 - name: Resolve no_proxy list for install-time proxy
   ansible.builtin.set_fact:
     _proxy_no_proxy: >-

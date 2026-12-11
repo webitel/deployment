@@ -75,7 +75,6 @@ nginx_site_name: webitel.example.com
 # nginx_tls_chain: [/path/on/controller/ca.crt]  # provided only, optional
 # nginx_tls_key: /path/on/controller/site.key    # provided only
 # webitel_public_url: "https://cc.example.com"   # default: derived from nginx
-# webitel_srvinfo_validate_certs: false
 
 # grafana_basic_dashboards: true
 # grafana_datasource_default: primary       # primary | replica
@@ -123,4 +122,3 @@ nginx_site_name: webitel.example.com
 # external_opensips_host: 10.0.0.9
 # external_flow_manager_host: 10.0.0.10
 # external_storage_host: 10.0.0.11
-# external_srvinfo_url: "https://cc.example.com"
