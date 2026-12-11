@@ -133,6 +133,15 @@
          | selectattr('datacenter', 'defined')
          | selectattr('datacenter', '==', datacenter)
          | map(attribute='inventory_hostname') | list }}
+    _topology_rabbitmq_dc_hosts: >-
+      {{ groups['rabbitmq'] | default([]) | map('extract', hostvars)
+         | selectattr('datacenter', 'defined')
+         | selectattr('datacenter', '==', datacenter)
+         | map(attribute='inventory_hostname') | list }}
+
+- name: Resolve the queue type of webitel services # noqa: var-naming[no-role-prefix]
+  ansible.builtin.set_fact:
+    webitel_amqp_queue_type: "{{ 'quorum' if _topology_rabbitmq_dc_hosts | length > 1 else 'classic' }}"
 
 - name: Assert dependency sources are resolvable
   ansible.builtin.assert:

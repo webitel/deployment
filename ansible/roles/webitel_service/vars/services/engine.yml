@@ -7,6 +7,7 @@ webitel_service_spec:
         ID: "{{ webitel_node_id }}"
         CONSUL: "{{ webitel_consul_address }}:8500"
         AMQP: "{{ webitel_amqp_url }}?heartbeat={{ webitel_engine_amqp_heartbeat | default(webitel_amqp_heartbeat) }}"
+        AMQP_QUEUE_TYPE: "{{ webitel_amqp_queue_type }}"
         DATA_SOURCE: "{{ webitel_pg_dsn_base }}?fallback_application_name=engine\
           &sslmode={{ webitel_engine_pg_sslmode | default(webitel_pg_sslmode) }}\
           &connect_timeout={{ webitel_engine_pg_connect_timeout | default(webitel_pg_connect_timeout) }}\
