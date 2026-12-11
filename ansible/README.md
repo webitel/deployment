@@ -296,11 +296,8 @@ the rtpengine ng port (`rtpengine_ng_port`, 60000/udp) with your firewall.
 
 ## After the run
 
-The last play prints the server identifier from `<webitel_public_url>/api/srvinfo`. Copy it
-and create a license request on the Support Portal.
-
-The request checks the TLS certificate only when `nginx_tls_mode` is `letsencrypt`; set
-`webitel_srvinfo_validate_certs` to override.
+The last play prints the server identifier (`webitel pgphost` on the first `webitel_core`
+host). Copy it and create a license request on the Support Portal.
 
 ## Verification commands
 
