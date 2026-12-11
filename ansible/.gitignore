@@ -6,4 +6,5 @@ inventories/*
 inventories/*/group_vars/all/vault.yml
 inventories/*/pki/
 inventories/*/storage/
+inventories/*/crypto/
 __pycache__/

@@ -1,0 +1,121 @@
+---
+- name: Ensure the service group exists
+  ansible.builtin.group:
+    name: "{{ webitel_service_group }}"
+    system: true
+  tags: [install]
+
+- name: Install webitel-cryptoctl
+  ansible.builtin.apt:
+    name: webitel-cryptoctl
+    state: "{{ webitel_packages_state }}"
+    install_recommends: false
+  tags: [install]
+
+- name: Encryption keys
+  tags: [configure]
+  block:
+    - name: Ensure the key directory exists
+      ansible.builtin.file:
+        path: "{{ webitel_crypto_dir }}"
+        state: directory
+        owner: root
+        group: "{{ webitel_service_group }}"
+        mode: "0750"
+
+    - name: Read the key files on the host
+      ansible.builtin.stat:
+        path: "{{ webitel_crypto_dir }}/.{{ item }}"
+        get_checksum: true
+      loop: [cipher, search]
+      register: _webitel_crypto_host_keys
+
+    - name: Find the hosts that have the keys
+      ansible.builtin.set_fact:
+        _webitel_crypto_holders: >-
+          {%- set out = {'cipher': [], 'search': []} -%}
+          {%- for host in ansible_play_hosts -%}
+          {%-   for key in hostvars[host]._webitel_crypto_host_keys.results if key.stat.exists -%}
+          {%-     set _ = out[key.item].append(host) -%}
+          {%-   endfor -%}
+          {%- endfor -%}
+          {{ out }}
+      run_once: true
+
+    - name: Generate the keys
+      ansible.builtin.shell:
+        cmd: umask 077 && webitel-cryptoctl keygen > {{ webitel_crypto_dir }}/.{{ item }}
+        creates: "{{ webitel_crypto_dir }}/.{{ item }}"
+      loop: [cipher, search]
+      delegate_to: "{{ ansible_play_hosts | first }}"
+      run_once: true
+      when:
+        - (webitel_crypto_local_dir ~ '/' ~ item) is not file
+        - _webitel_crypto_holders[item] | length == 0
+
+    - name: Ensure the local key directory exists (controller)
+      ansible.builtin.file:
+        path: "{{ webitel_crypto_local_dir }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+      run_once: true
+      become: false
+
+    - name: Copy the keys to the controller
+      ansible.builtin.fetch:
+        src: "{{ webitel_crypto_dir }}/.{{ item }}"
+        dest: "{{ webitel_crypto_local_dir }}/{{ item }}"
+        flat: true
+      loop: [cipher, search]
+      delegate_to: "{{ _webitel_crypto_holders[item] | first | default(ansible_play_hosts | first) }}"
+      run_once: true
+      when: (webitel_crypto_local_dir ~ '/' ~ item) is not file
+
+    - name: Restrict the local keys (controller)
+      ansible.builtin.file:
+        path: "{{ webitel_crypto_local_dir }}/{{ item }}"
+        mode: "0600"
+      loop: [cipher, search]
+      delegate_to: localhost
+      run_once: true
+      become: false
+
+    - name: Read the local keys (controller)
+      ansible.builtin.stat:
+        path: "{{ webitel_crypto_local_dir }}/{{ item }}"
+        get_checksum: true
+      loop: [cipher, search]
+      register: _webitel_crypto_local_keys
+      delegate_to: localhost
+      run_once: true
+      become: false
+
+    - name: Keys on the host must match the local keys
+      ansible.builtin.assert:
+        that:
+          - _webitel_crypto_differs | length == 0
+        fail_msg: >-
+          Keys on {{ inventory_hostname }} do not match {{ webitel_crypto_local_dir }} on the controller:
+          {{ _webitel_crypto_differs | join(', ') }}. Copy the host keys there, or delete them on the host
+          if no data is encrypted with them.
+        quiet: true
+      vars:
+        _webitel_crypto_differs: >-
+          {%- set out = [] -%}
+          {%- for host_key, local_key in _webitel_crypto_host_keys.results | zip(_webitel_crypto_local_keys.results) -%}
+          {%-   if host_key.stat.exists and host_key.stat.checksum != local_key.stat.checksum -%}
+          {%-     set _ = out.append(webitel_crypto_dir ~ '/.' ~ host_key.item) -%}
+          {%-   endif -%}
+          {%- endfor -%}
+          {{ out }}
+
+    - name: Distribute the keys
+      ansible.builtin.copy:
+        src: "{{ webitel_crypto_local_dir }}/{{ item }}"
+        dest: "{{ webitel_crypto_dir }}/.{{ item }}"
+        owner: root
+        group: "{{ webitel_service_group }}"
+        mode: "0640"
+      loop: [cipher, search]
+      diff: false

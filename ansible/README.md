@@ -210,6 +210,20 @@ ansible-playbook -i inventories/production site.yml --ask-vault-pass
 ansible-playbook -i inventories/production site.yml --vault-password-file ~/.vault_pass
 ```
 
+## Encryption
+
+Secrets in the database are stored encrypted. engine, flow_manager, storage, core and messages
+read two keys from `/var/lib/webitel/crypto` on their hosts: `.cipher` encrypts values,
+`.search` builds the search tokens. The `webitel_crypto` role generates them on the first run
+(`webitel-cryptoctl keygen`), keeps a copy in `inventories/<name>/crypto/` on the controller
+and puts it on every host before the services start.
+
+- Encryption can not be undone: without the cipher key the encrypted data is lost, and a changed
+  search key invalidates every search token. Keep a copy of `inventories/<name>/crypto/` outside
+  the controller.
+- Without the local copy the role takes the keys from a host that has them. A host key that
+  differs from the local copy stops the run.
+
 ## Packages
 
 Webitel packages come from the `<webitel_version>-releases` component of the Webitel APT
@@ -357,7 +371,7 @@ The infrastructure roles below have per-phase tags:
 Webitel services are tagged differently: one tag per service
 (`webitel_core`, `webitel_engine`, `webitel_call_center`, `webitel_flow_manager`,
 `webitel_storage`, `webitel_messages`, `webitel_logger`, `webitel_cases`,
-`webitel_media_exporter`, `webitel_storage_key`) selects *which* services run,
+`webitel_media_exporter`, `webitel_storage_key`, `webitel_crypto`) selects *which* services run,
 and the shared `install` / `configure` tags select *which phase*. Combine them.
 `webitel_verify` checks that the Webitel units are running.
 
