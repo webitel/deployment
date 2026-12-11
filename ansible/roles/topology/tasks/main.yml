@@ -5,6 +5,9 @@
   ansible.builtin.include_vars:
     file: services.yml
 
+- name: Resolve the active datacenter
+  ansible.builtin.include_tasks: active_datacenter.yml
+
 - name: Resolve topology flags
   ansible.builtin.set_fact:
     single_node: "{{ (groups['all'] | default([])) | length == 1 }}"
@@ -16,8 +19,9 @@
     # 26.06 and 26.6 both map to 26.6-releases.
     webitel_release_component: >-
       {{ (webitel_version | string | regex_replace('\.0+(\d)', '.\1')) }}-releases
+    # Only warm_standby has standby clusters; stretch is one cluster.
     patroni_is_standby_dc: >-
-      {{ (primary_datacenter is defined) and (datacenter != primary_datacenter) }}
+      {{ (topology_profiles[topology_profile].db == 'standby') and (datacenter != active_datacenter) }}
     # dc | global (stretch only)
     _topology_db_scope: "{{ topology_profiles[topology_profile].dcs_scope }}"
     # Override by setting pg_major in group_vars.
@@ -112,12 +116,12 @@
     _topology_patroni_primary_hosts: >-
       {{ groups['patroni'] | default([]) | map('extract', hostvars)
          | selectattr('datacenter', 'defined')
-         | selectattr('datacenter', '==', primary_datacenter | default(datacenter))
+         | selectattr('datacenter', '==', active_datacenter)
          | map(attribute='inventory_hostname') | list }}
     _topology_haproxy_primary_dc_hosts: >-
       {{ groups['haproxy'] | default([]) | map('extract', hostvars)
          | selectattr('datacenter', 'defined')
-         | selectattr('datacenter', '==', primary_datacenter | default(datacenter))
+         | selectattr('datacenter', '==', active_datacenter)
          | map(attribute='inventory_hostname') | list }}
     _topology_flow_manager_dc_hosts: >-
       {{ groups['webitel_flow_manager'] | default([]) | map('extract', hostvars)
