@@ -183,6 +183,7 @@ vault_webitel_repo_s3_secret_key: "..."
 vault_freeswitch_signalwire_key: "pat_..."
 vault_webitel_cookie_seed: "<random>"               # openssl rand -hex 32
 vault_webitel_pg_password: "<random>"               # PostgreSQL app user
+vault_webitel_pg_proxy_password: "<random>"         # OpenSIPS DB user; letters, digits, . _ ~ -
 vault_webitel_amqp_password: "<random>"             # RabbitMQ user
 vault_grafana_admin_password: "<random>"
 vault_grafana_db_password: "<random>"               # Grafana backend DB user
