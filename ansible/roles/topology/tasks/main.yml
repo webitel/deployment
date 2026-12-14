@@ -37,6 +37,7 @@
   ansible.builtin.set_fact:
     webitel_pg_user: "{{ webitel_pg_user }}"
     webitel_pg_password: "{{ webitel_pg_password }}"
+    webitel_pg_proxy_password: "{{ webitel_pg_proxy_password }}"
     webitel_pg_db: "{{ webitel_pg_db }}"
     webitel_amqp_user: "{{ webitel_amqp_user }}"
     webitel_amqp_password: "{{ webitel_amqp_password }}"
