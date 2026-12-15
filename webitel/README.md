@@ -45,6 +45,28 @@ EOF
 sysctl -p
 ```
 
+### Encryption keys
+
+Every node with Webitel services needs the same keys.
+
+```shell
+apt install webitel-cryptoctl
+addgroup --system webitel-svc
+install -d -m 0750 -o root -g webitel-svc /var/lib/webitel/crypto
+```
+
+On the first node:
+
+```shell
+(umask 077
+ webitel-cryptoctl keygen > /var/lib/webitel/crypto/.cipher
+ webitel-cryptoctl keygen > /var/lib/webitel/crypto/.search)
+chown root:webitel-svc /var/lib/webitel/crypto/.cipher /var/lib/webitel/crypto/.search
+chmod 0640 /var/lib/webitel/crypto/.cipher /var/lib/webitel/crypto/.search
+```
+
+Copy `.cipher` and `.search` with the same owner and mode to the other nodes.
+
 ### Core services
 
 Each package installs the `webitel-<name>` unit and its parameters in `/etc/default/webitel-<name>`.
