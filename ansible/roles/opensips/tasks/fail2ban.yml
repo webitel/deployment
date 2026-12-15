@@ -17,6 +17,18 @@
   diff: false
   notify: restart opensips
 
+# opensips.cfg is written on the first run only. The filter below is copied on
+# every run and takes the first "from <HOST>", so an old scanner line, which
+# logs the client's User-Agent before $si, would let that User-Agent choose
+# the banned address. Rewrite it to log $si first on every host.
+- name: Log the real source first in the OpenSIPS scanner line
+  ansible.builtin.replace:
+    path: /etc/opensips/opensips.cfg
+    regexp: 'xlog\("L_NOTICE",\s*"Auth error for \$ua from \$si \(scanners\) cause -1"\);'
+    replace: 'xlog("L_NOTICE","Auth error for scanner from $si (scanners) cause -1 ua=$ua");'
+  diff: false
+  notify: restart opensips
+
 - name: Configure rsyslog to capture opensips log
   ansible.builtin.lineinfile:
     path: /etc/rsyslog.conf
