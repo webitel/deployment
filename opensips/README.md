@@ -102,7 +102,10 @@ To make opensips work with `fail2ban`, you will have to send the logs to a diffe
     # Values:  TEXT
     #
 
-    failregex = Auth error for .* from <HOST> (.*) cause -[0-9]
+    # The client chooses the User-Agent ($ua) and the From user, so a line can hold
+    # several "from <address>". The real source ($si) is always the first one,
+    # right after a token without spaces; never match greedily up to it.
+    failregex = Auth error for \S+ from <HOST> \(
 
     # Option:  ignoreregex
     # Notes.:  regex to ignore. If this regex matches, the line is ignored.
