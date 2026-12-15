@@ -46,14 +46,12 @@ sysctl -p
 ```
 
 ### Core services
+
+Each package installs the `webitel-<name>` unit and its parameters in `/etc/default/webitel-<name>`.
+Set the parameters before `systemctl enable`.
+
 ```shell
 apt install webitel-core
-
-cd /opt/webitel
-cp etc/default/webitel /etc/default/webitel
-cp etc/systemd/system/webitel-app.service /etc/systemd/system/
-cp etc/systemd/system/webitel-uac.service /etc/systemd/system/
-cp etc/systemd/system/webitel-api.service /etc/systemd/system/
 
 systemctl enable --now webitel-app webitel-uac webitel-api
 ```
@@ -62,54 +60,43 @@ systemctl enable --now webitel-app webitel-uac webitel-api
 ```shell
 apt install webitel-storage
 
-cp /opt/webitel/etc/systemd/system/storage.service /etc/systemd/system/
-
-systemctl enable --now storage
+systemctl enable --now webitel-storage
 ```
+
+Engine and FlowManager read the storage key `/opt/storage/key.pem`. Copy it with the same owner and mode to
+the Engine and FlowManager nodes that do not run storage.
 
 ### Engine service
 ```shell
 apt install webitel-engine
 
-cp /opt/webitel/etc/systemd/system/engine.service /etc/systemd/system/
-
-systemctl enable --now engine
+systemctl enable --now webitel-engine
 ```
 
 ### FlowManager service
 ```shell
 apt install webitel-flow-manager
 
-cp /opt/webitel/etc/systemd/system/flow_manager.service /etc/systemd/system/
-
-systemctl enable --now flow_manager
+systemctl enable --now webitel-flow-manager
 ```
 
 ### Messages service
 ```shell
 apt install webitel-messages
 
-cp /opt/webitel/etc/systemd/system/messages-bot.service /etc/systemd/system/
-cp /opt/webitel/etc/systemd/system/messages-srv.service /etc/systemd/system/
-
-systemctl enable --now messages-bot messages-srv
+systemctl enable --now webitel-messages-bot webitel-messages-srv
 ```
 
 ### CallCenter service
 ```shell
 apt install webitel-call-center
 
-cp /opt/webitel/etc/systemd/system/call_center.service /etc/systemd/system/
-
-systemctl enable --now call_center
+systemctl enable --now webitel-call-center
 ```
 
 ### Cases service
 ```shell
 apt install webitel-cases
-
-cp /opt/webitel/etc/default/webitel-cases /etc/default/
-cp /opt/webitel/etc/systemd/system/webitel-cases.service /etc/systemd/system/
 
 systemctl enable --now webitel-cases
 ```
@@ -117,8 +104,6 @@ systemctl enable --now webitel-cases
 ### Logger service
 ```shell
 apt install webitel-logger
-
-cp /opt/webitel/etc/systemd/system/webitel-logger.service /etc/systemd/system/
 
 systemctl enable --now webitel-logger
 ```
