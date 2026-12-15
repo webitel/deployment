@@ -15,6 +15,5 @@ webitel_service_spec:
           &connect_timeout={{ webitel_flow_manager_pg_connect_timeout | default(webitel_pg_connect_timeout) }}"
         GRPC_ADDR: "{{ '127.0.0.1' if single_node | default(false) else ansible_facts.default_ipv4.address }}"
         GRPC_PORT: "{{ webitel_flow_manager_grpc_port }}"
-        WEB_ADDR: "{{ '127.0.0.1' if single_node | default(false) else ansible_facts.default_ipv4.address }}:{{ webitel_flow_manager_web_port }}"
         ELSE_PORT: "{{ webitel_flow_manager_esl_port }}"
         LOG_LVL: "{{ webitel_flow_manager_log_level | default(webitel_log_level | default('debug')) }}"

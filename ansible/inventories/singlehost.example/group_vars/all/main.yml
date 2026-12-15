@@ -2,8 +2,8 @@
 # See README > Deployment profiles.
 topology_profile: singlehost
 
-webitel_version: "26.06"
-# webitel_config_branch: v26.06            # github.com/webitel/deployment branch with service configs
+webitel_version: "26.10"
+# webitel_config_branch: v26.10            # github.com/webitel/deployment branch with service configs
 # webitel_config_src_dir: "{{ inventory_dir }}/../../configs"  # take service configs from here instead
 # webitel_packages_state: latest           # latest | present
 
@@ -47,7 +47,6 @@ nginx_site_name: webitel.example.com
 # nginx_tls_chain: [/path/on/controller/ca.crt]  # provided only, optional
 # nginx_tls_key: /path/on/controller/site.key    # provided only
 # webitel_public_url: "https://cc.example.com"   # default: derived from nginx
-# webitel_srvinfo_validate_certs: false
 
 # grafana_basic_dashboards: true
 
@@ -70,7 +69,6 @@ nginx_site_name: webitel.example.com
 # webitel_call_center_grpc_port: 10009
 # webitel_flow_manager_esl_port: 10010
 # webitel_flow_manager_grpc_port: 10011
-# webitel_flow_manager_web_port: 10012
 # webitel_storage_internal_port: 10013
 # webitel_storage_public_port: 10014
 # webitel_storage_grpc_port: 10015
