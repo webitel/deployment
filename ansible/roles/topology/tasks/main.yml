@@ -57,6 +57,11 @@
   ansible.builtin.set_fact:
     webitel_config_src_dir: "{{ webitel_config_src_dir }}"
 
+- name: Freeze the service account # noqa: var-naming[no-role-prefix]
+  ansible.builtin.set_fact:
+    webitel_service_user: "{{ webitel_service_user }}"
+    webitel_service_group: "{{ webitel_service_group }}"
+
 - name: Freeze APT mirror settings # noqa: var-naming[no-role-prefix]
   no_log: true
   ansible.builtin.set_fact:
