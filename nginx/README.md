@@ -27,8 +27,8 @@ apt install webitel-auth-app webitel-admin-app webitel-agent-workspace-app \
 ### NGINX config file
 ```shell
 rm /etc/nginx/sites-enabled/default && rm /etc/nginx/nginx.conf
-curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.06/nginx/nginx.conf -o /etc/nginx/nginx.conf
-curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.06/nginx/default -o /etc/nginx/sites-enabled/default
+curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.10/nginx/nginx.conf -o /etc/nginx/nginx.conf
+curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.10/nginx/default -o /etc/nginx/sites-enabled/default
 ```
 
 ### Secure communication

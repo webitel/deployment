@@ -18,9 +18,9 @@ Region = eu-central-1
 EOF
 unset S3_ACCESS_KEY S3_SECRET_KEY
 
-wget -qO- https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.06/ansible/roles/base/files/webitel-apt-repo.gpg.pub \
+wget -qO- https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.10/ansible/roles/base/files/webitel-apt-repo.gpg.pub \
   | gpg --dearmor -o /usr/share/keyrings/webitel-apt-repo.gpg
-echo "deb [signed-by=/usr/share/keyrings/webitel-apt-repo.gpg] s3://webitel-apt-repo `lsb_release -sc` 26.6-releases main" > /etc/apt/sources.list.d/webitel.list
+echo "deb [signed-by=/usr/share/keyrings/webitel-apt-repo.gpg] s3://webitel-apt-repo `lsb_release -sc` 26.10-releases main" > /etc/apt/sources.list.d/webitel.list
 
 apt-get update
 ```
