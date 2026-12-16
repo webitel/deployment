@@ -67,68 +67,26 @@ chmod 0640 /var/lib/webitel/crypto/.cipher /var/lib/webitel/crypto/.search
 
 Copy `.cipher` and `.search` with the same owner and mode to the other nodes.
 
-### Core services
+### Services
 
-Each package installs the `webitel-<name>` unit and its parameters in `/etc/default/webitel-<name>`.
-Set the parameters before `systemctl enable`.
+On a node install only the packages of its services.
 
 ```shell
-apt install webitel-core
-
-systemctl enable --now webitel-app webitel-uac webitel-api
+apt install webitel-core webitel-storage webitel-engine webitel-flow-manager \
+  webitel-messages webitel-call-center webitel-cases webitel-logger
 ```
 
-### Storage service
-```shell
-apt install webitel-storage
+Packages enable the `webitel-<name>` units and do not start them. Set the parameters in
+`/etc/default/webitel-<name>`, then start the units. `webitel-call-center` starts after `webitel-messages-srv`.
 
-systemctl enable --now webitel-storage
+```shell
+systemctl start webitel-app webitel-uac webitel-api webitel-storage webitel-engine webitel-flow-manager \
+  webitel-messages-bot webitel-messages-srv webitel-cases webitel-logger
+systemctl start webitel-call-center
 ```
 
 Engine and FlowManager read the storage key `/opt/storage/key.pem`. Copy it with the same owner and mode to
 the Engine and FlowManager nodes that do not run storage.
-
-### Engine service
-```shell
-apt install webitel-engine
-
-systemctl enable --now webitel-engine
-```
-
-### FlowManager service
-```shell
-apt install webitel-flow-manager
-
-systemctl enable --now webitel-flow-manager
-```
-
-### Messages service
-```shell
-apt install webitel-messages
-
-systemctl enable --now webitel-messages-bot webitel-messages-srv
-```
-
-### CallCenter service
-```shell
-apt install webitel-call-center
-
-systemctl enable --now webitel-call-center
-```
-
-### Cases service
-```shell
-apt install webitel-cases
-
-systemctl enable --now webitel-cases
-```
-
-### Logger service
-```shell
-apt install webitel-logger
-
-systemctl enable --now webitel-logger
-```
 
 ## Addons
 
