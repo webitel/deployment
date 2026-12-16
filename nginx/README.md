@@ -8,8 +8,19 @@ NGINX has evolved from a web server to a comprehensive platform for app delivery
 ```shell
 apt-get install -qqy --no-install-recommends gnupg2 wget lsb-release curl
 
+curl -fsSL https://nginx.org/keys/nginx_signing.key | gpg --batch --yes --dearmor -o /usr/share/keyrings/nginx.gpg
+cat > /etc/apt/sources.list.d/nginx.sources <<EOF
+Types: deb
+URIs: https://nginx.org/packages/debian
+Suites: $(lsb_release -sc)
+Components: nginx
+Signed-By: /usr/share/keyrings/nginx.gpg
+EOF
+
 apt update
 apt install nginx
+mkdir -p /etc/nginx/sites-enabled
+rm -f /etc/nginx/conf.d/default.conf
 ```
 
 ### Webitel UI applications
@@ -26,9 +37,8 @@ apt install webitel-auth-app webitel-admin-app webitel-agent-workspace-app \
 
 ### NGINX config file
 ```shell
-rm /etc/nginx/sites-enabled/default && rm /etc/nginx/nginx.conf
-curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.06/nginx/nginx.conf -o /etc/nginx/nginx.conf
-curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.06/nginx/default -o /etc/nginx/sites-enabled/default
+curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.10/nginx/nginx.conf -o /etc/nginx/nginx.conf
+curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.10/nginx/default -o /etc/nginx/sites-enabled/default
 ```
 
 ### Secure communication

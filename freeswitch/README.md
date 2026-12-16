@@ -42,10 +42,10 @@ mkdir /var/cache/freeswitch && chmod -R 777 /var/cache/freeswitch
 Change IP in the `vars.xml`
 ```shell
 cd /etc/freeswitch
-curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.06/freeswitch/mime.types -o mime.types
-curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.06/freeswitch/configuration.xml -o configuration.xml
-curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.06/freeswitch/freeswitch.xml -o freeswitch.xml
-curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.06/freeswitch/vars.xml -o vars.xml
+curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.10/freeswitch/mime.types -o mime.types
+curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.10/freeswitch/configuration.xml -o configuration.xml
+curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.10/freeswitch/freeswitch.xml -o freeswitch.xml
+curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.10/freeswitch/vars.xml -o vars.xml
 ```
 
 ## Run
