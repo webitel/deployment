@@ -41,7 +41,12 @@ server {
     add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header X-Frame-Options "SAMEORIGIN" always;
-    add_header Content-Security-Policy "frame-ancestors 'self'" always;
+
+    # The web apps connect only to this host (API, WebSocket, SIP over WebSocket) and to the
+    # external softphone on the agent's own machine (ws://127.0.0.1:<port>). Add any other
+    # host they must reach (an API on another domain), separated by spaces.
+    set $csp_connect_extra "";
+    add_header Content-Security-Policy "frame-ancestors 'self'; connect-src 'self' wss://$http_host ws://$http_host ws://127.0.0.1:* ws://localhost:* $csp_connect_extra; object-src 'none'; base-uri 'self'" always;
 
     location = /robots.txt {
         return 404;
