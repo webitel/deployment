@@ -112,6 +112,17 @@ server {
 }
 ```
 
+### Client address
+
+The config passes the address of the connected client as `X-Forwarded-For` and `X-Real-IP` and drops
+the `X-Forwarded-For` the client sent. If a load balancer or another proxy stands in front of NGINX,
+take the client address from it with the [realip](https://nginx.org/en/docs/http/ngx_http_realip_module.html)
+module, so that `$remote_addr` is the client and not the balancer:
+```nginx
+set_real_ip_from 10.0.0.10;      # the balancer address
+real_ip_header   X-Forwarded-For;
+```
+
 ## Run
 ```shell
 systemctl enable --now nginx

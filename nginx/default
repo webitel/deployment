@@ -118,7 +118,7 @@ server {
         }
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         # service identity headers come only from internal services, never from clients
         proxy_set_header Micro-From-Service "";
         proxy_set_header Micro-From-Host "";
@@ -138,7 +138,7 @@ server {
         }
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         # service identity headers come only from internal services, never from clients
         proxy_set_header Micro-From-Service "";
         proxy_set_header Micro-From-Host "";
@@ -157,7 +157,7 @@ server {
         }
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         # service identity headers come only from internal services, never from clients
         proxy_set_header Micro-From-Service "";
         proxy_set_header Micro-From-Host "";
@@ -173,7 +173,7 @@ server {
     location ~ ^/api/storage/media(.*) {
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         # service identity headers come only from internal services, never from clients
         proxy_set_header Micro-From-Service "";
         proxy_set_header Micro-From-Host "";
@@ -190,7 +190,7 @@ server {
         rewrite ^/api(/?)(.*) /$2 break;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr:$remote_port;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         # service identity headers come only from internal services, never from clients
         proxy_set_header Micro-From-Service "";
         proxy_set_header Micro-From-Host "";
@@ -209,7 +209,7 @@ server {
         proxy_set_header Connection $connection_upgrade;
         proxy_set_header X-Real-IP  $remote_addr:$remote_port;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         # service identity headers come only from internal services, never from clients
         proxy_set_header Micro-From-Service "";
         proxy_set_header Micro-From-Host "";
@@ -227,7 +227,7 @@ server {
         limit_req zone=limitreqsbyaddr;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         # service identity headers come only from internal services, never from clients
         proxy_set_header Micro-From-Service "";
         proxy_set_header Micro-From-Host "";
@@ -243,7 +243,7 @@ server {
     location ~ ^(/endpoint/oauth2/.*) {
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         # service identity headers come only from internal services, never from clients
         proxy_set_header Micro-From-Service "";
         proxy_set_header Micro-From-Host "";
@@ -261,7 +261,7 @@ server {
         rewrite ^/ws(/?)(.*) /$2 break;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr:$remote_port;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         # service identity headers come only from internal services, never from clients
         proxy_set_header Micro-From-Service "";
         proxy_set_header Micro-From-Host "";
@@ -279,7 +279,7 @@ server {
     location ~ ^/sip(/?) {
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         # service identity headers come only from internal services, never from clients
         proxy_set_header Micro-From-Service "";
         proxy_set_header Micro-From-Host "";
@@ -306,7 +306,7 @@ server {
         # gRPC header(s)
         grpc_set_header Host $host;
         grpc_set_header X-Real-IP $remote_addr:$remote_port;
-        grpc_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        grpc_set_header X-Forwarded-For $remote_addr;
         # service identity headers come only from internal services, never from clients
         grpc_set_header Micro-From-Service "";
         grpc_set_header Micro-From-Host "";
@@ -327,7 +327,7 @@ server {
         rewrite ^/grafana/?(.*) /$1 break;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
         # service identity headers come only from internal services, never from clients
         proxy_set_header Micro-From-Service "";
         proxy_set_header Micro-From-Host "";
