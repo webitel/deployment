@@ -118,7 +118,13 @@ server {
         }
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # service identity headers come only from internal services, never from clients
+        proxy_set_header Micro-From-Service "";
+        proxy_set_header Micro-From-Host "";
+        proxy_set_header From-Service "";
+        proxy_set_header From-Service-Id "";
+        proxy_set_header X-Jwt-Payload "";
         proxy_send_timeout 3600s;
         proxy_read_timeout 3600s;
         proxy_request_buffering off;
@@ -132,7 +138,13 @@ server {
         }
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # service identity headers come only from internal services, never from clients
+        proxy_set_header Micro-From-Service "";
+        proxy_set_header Micro-From-Host "";
+        proxy_set_header From-Service "";
+        proxy_set_header From-Service-Id "";
+        proxy_set_header X-Jwt-Payload "";
         proxy_send_timeout 3600s;
         proxy_read_timeout 3600s;
         rewrite ^/(any/file(/\d+)?/download)(/.*)? /api/v2/$1 break;
@@ -145,7 +157,13 @@ server {
         }
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # service identity headers come only from internal services, never from clients
+        proxy_set_header Micro-From-Service "";
+        proxy_set_header Micro-From-Host "";
+        proxy_set_header From-Service "";
+        proxy_set_header From-Service-Id "";
+        proxy_set_header X-Jwt-Payload "";
         proxy_send_timeout 3600s;
         proxy_read_timeout 3600s;
         rewrite ^/any/file/(.*) /api/v2/any/file/$1 break;
@@ -155,7 +173,13 @@ server {
     location ~ ^/api/storage/media(.*) {
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # service identity headers come only from internal services, never from clients
+        proxy_set_header Micro-From-Service "";
+        proxy_set_header Micro-From-Host "";
+        proxy_set_header From-Service "";
+        proxy_set_header From-Service-Id "";
+        proxy_set_header X-Jwt-Payload "";
         proxy_send_timeout 3600s;
         proxy_read_timeout 3600s;
         rewrite ^/api/storage/media(.*) $api_url_backend break;
@@ -166,7 +190,13 @@ server {
         rewrite ^/api(/?)(.*) /$2 break;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr:$remote_port;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # service identity headers come only from internal services, never from clients
+        proxy_set_header Micro-From-Service "";
+        proxy_set_header Micro-From-Host "";
+        proxy_set_header From-Service "";
+        proxy_set_header From-Service-Id "";
+        proxy_set_header X-Jwt-Payload "";
         proxy_pass http://127.0.0.1:8080;
         proxy_send_timeout 300s;
         proxy_read_timeout 300s;
@@ -179,7 +209,13 @@ server {
         proxy_set_header Connection $connection_upgrade;
         proxy_set_header X-Real-IP  $remote_addr:$remote_port;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # service identity headers come only from internal services, never from clients
+        proxy_set_header Micro-From-Service "";
+        proxy_set_header Micro-From-Host "";
+        proxy_set_header From-Service "";
+        proxy_set_header From-Service-Id "";
+        proxy_set_header X-Jwt-Payload "";
         proxy_http_version 1.1;
         proxy_pass_header Set-Cookie;
         proxy_pass http://127.0.0.1:10031;
@@ -191,7 +227,13 @@ server {
         limit_req zone=limitreqsbyaddr;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # service identity headers come only from internal services, never from clients
+        proxy_set_header Micro-From-Service "";
+        proxy_set_header Micro-From-Host "";
+        proxy_set_header From-Service "";
+        proxy_set_header From-Service-Id "";
+        proxy_set_header X-Jwt-Payload "";
         proxy_set_header X-Real-IP  $remote_addr:$remote_port;
         proxy_send_timeout 3600s;
         proxy_read_timeout 3600s;
@@ -201,7 +243,13 @@ server {
     location ~ ^(/endpoint/oauth2/.*) {
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # service identity headers come only from internal services, never from clients
+        proxy_set_header Micro-From-Service "";
+        proxy_set_header Micro-From-Host "";
+        proxy_set_header From-Service "";
+        proxy_set_header From-Service-Id "";
+        proxy_set_header X-Jwt-Payload "";
         proxy_set_header X-Real-IP  $remote_addr:$remote_port;
         proxy_pass_header Set-Cookie;
         proxy_send_timeout 3600s;
@@ -213,7 +261,13 @@ server {
         rewrite ^/ws(/?)(.*) /$2 break;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr:$remote_port;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # service identity headers come only from internal services, never from clients
+        proxy_set_header Micro-From-Service "";
+        proxy_set_header Micro-From-Host "";
+        proxy_set_header From-Service "";
+        proxy_set_header From-Service-Id "";
+        proxy_set_header X-Jwt-Payload "";
         proxy_pass http://127.0.0.1:10022;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
@@ -225,7 +279,13 @@ server {
     location ~ ^/sip(/?) {
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # service identity headers come only from internal services, never from clients
+        proxy_set_header Micro-From-Service "";
+        proxy_set_header Micro-From-Host "";
+        proxy_set_header From-Service "";
+        proxy_set_header From-Service-Id "";
+        proxy_set_header X-Jwt-Payload "";
         proxy_pass http://127.0.0.1:5070;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
@@ -246,7 +306,13 @@ server {
         # gRPC header(s)
         grpc_set_header Host $host;
         grpc_set_header X-Real-IP $remote_addr:$remote_port;
-        grpc_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        grpc_set_header X-Forwarded-For $remote_addr;
+        # service identity headers come only from internal services, never from clients
+        grpc_set_header Micro-From-Service "";
+        grpc_set_header Micro-From-Host "";
+        grpc_set_header From-Service "";
+        grpc_set_header From-Service-Id "";
+        grpc_set_header X-Jwt-Payload "";
     }
 
    location ~ ^/grafana/metrics/?$ {
@@ -261,7 +327,13 @@ server {
         rewrite ^/grafana/?(.*) /$1 break;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP  $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        # service identity headers come only from internal services, never from clients
+        proxy_set_header Micro-From-Service "";
+        proxy_set_header Micro-From-Host "";
+        proxy_set_header From-Service "";
+        proxy_set_header From-Service-Id "";
+        proxy_set_header X-Jwt-Payload "";
         proxy_http_version 1.1;
         proxy_pass http://127.0.0.1:3000;
         proxy_set_header Upgrade $http_upgrade;
