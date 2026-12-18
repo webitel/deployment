@@ -54,7 +54,8 @@ ansible-playbook -i inventories/production site.yml --ask-vault-pass
 | `vault_*` keys | `group_vars/all/vault.yml` | always, see "Secrets and vault" |
 | `services` | each host in the inventory file | always |
 | `dns_upstream_servers` | `group_vars/all/main.yml` or per datacenter | inventories with `patroni` (`consul_dns_forward`) |
-| `primary_datacenter` | `group_vars/all/main.yml` | `warm_standby` |
+| `primary_datacenter` | `group_vars/all/main.yml` | `warm_standby` (initial active datacenter) |
+| `bootstrap_active_datacenter` | `group_vars/all/main.yml` | `stretch` (initial active datacenter, see `roles/topology/README.md`) |
 | `datacenter` | `vars:` of each datacenter group | more than one datacenter |
 
 Every other variable has a default. The example `group_vars/all/main.yml` lists the
