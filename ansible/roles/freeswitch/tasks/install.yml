@@ -47,6 +47,7 @@
     group: root
     mode: "0700"
     content: "machine {{ freeswitch_apt_uri | urlsplit('hostname') }} login signalwire password {{ freeswitch_signalwire_key }}\n"
+  diff: false
   when: freeswitch_signalwire_auth | bool
 
 - name: Add SignalWire FreeSWITCH APT repository

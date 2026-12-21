@@ -9,4 +9,5 @@
   loop: "{{ (webitel_env_block.env | default({}) | combine(webitel_service_env_extra | default({}))) | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
+  diff: false
   notify: restart webitel service
