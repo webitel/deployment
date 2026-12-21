@@ -47,6 +47,7 @@
     owner: "{{ webitel_service_user }}"
     group: "{{ webitel_service_group }}"
     mode: "{{ webitel_storage_key_mode }}"
+  diff: false
   when: webitel_storage_key | length == 0
   notify: restart webitel storage key consumers
 
@@ -58,5 +59,6 @@
     group: "{{ webitel_service_group }}"
     mode: "{{ webitel_storage_key_mode }}"
   no_log: true
+  diff: false
   when: webitel_storage_key | length > 0
   notify: restart webitel storage key consumers
