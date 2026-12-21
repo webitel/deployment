@@ -47,9 +47,9 @@ rtpengine_mode: global                      # global | local
 nginx_site_name: webitel.example.com
 # nginx_tls_mode: self_signed               # self_signed | letsencrypt | provided
 # nginx_mail_address: admin@example.com     # letsencrypt only
-# nginx_tls_cert: /path/on/controller/site.crt   # provided only (leaf or fullchain)
-# nginx_tls_chain: [/path/on/controller/ca.crt]  # provided only, optional
-# nginx_tls_key: /path/on/controller/site.key    # provided only
+# nginx_tls_cert_file: /path/on/controller/site.crt   # provided only (leaf or fullchain)
+# nginx_tls_chain: [/path/on/controller/ca.crt]       # provided only, optional
+# nginx_tls_key_file: /path/on/controller/site.key    # provided only
 # webitel_public_url: "https://cc.example.com"   # default: derived from nginx
 
 # grafana_basic_dashboards: true
