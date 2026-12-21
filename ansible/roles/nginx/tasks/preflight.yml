@@ -1,19 +1,19 @@
 ---
-- name: Preflight | nginx_tls_mode must be a known value
+- name: TLS mode must be a known value
   ansible.builtin.assert:
     that:
       - nginx_tls_mode in ['letsencrypt', 'provided', 'self_signed']
     fail_msg: "nginx_tls_mode must be one of: letsencrypt, provided, self_signed"
     quiet: true
 
-- name: Preflight | Require nginx_site_name for nginx TLS
+- name: Require nginx_site_name for nginx TLS
   ansible.builtin.assert:
     that:
       - nginx_site_name | default('') | length > 0
     fail_msg: "nginx TLS requires nginx_site_name (CN / server_name)"
     quiet: true
 
-- name: Preflight | Require mail address for letsencrypt
+- name: Require mail address for letsencrypt
   ansible.builtin.assert:
     that:
       - nginx_mail_address | default('') | length > 0
@@ -21,7 +21,7 @@
     quiet: true
   when: nginx_tls_mode == 'letsencrypt'
 
-- name: Preflight | Require cert+key sources for provided TLS
+- name: Require cert+key sources for provided TLS
   ansible.builtin.assert:
     that:
       - (nginx_tls_cert | length > 0) or (nginx_tls_cert_file | length > 0)
@@ -33,7 +33,7 @@
     quiet: true
   when: nginx_tls_mode == 'provided'
 
-- name: Preflight | nginx_tls_cert and nginx_tls_key hold PEM, not paths
+- name: TLS certificate and key hold PEM, not paths
   ansible.builtin.assert:
     that:
       - (nginx_tls_cert | length == 0) or ('-----BEGIN ' in nginx_tls_cert)

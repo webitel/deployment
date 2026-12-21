@@ -1,5 +1,5 @@
 ---
-- name: Preflight | webitel_storage_key holds PEM, not a path
+- name: Storage key holds PEM, not a path
   ansible.builtin.assert:
     that:
       - (webitel_storage_key | length == 0) or ('-----BEGIN ' in webitel_storage_key)
@@ -8,7 +8,7 @@
       on the controller under webitel_storage_key_file
     quiet: true
 
-- name: Preflight | webitel_storage_key_local_path is renamed
+- name: Storage key local path variable is renamed
   ansible.builtin.assert:
     that:
       - webitel_storage_key_local_path is not defined

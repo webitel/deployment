@@ -1,5 +1,5 @@
 ---
-- name: Preflight | Require non-default Patroni passwords
+- name: Require non-default Patroni passwords
   ansible.builtin.assert:
     that:
       - patroni_superuser_password != 'webitel'

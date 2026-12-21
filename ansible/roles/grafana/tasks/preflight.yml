@@ -1,5 +1,5 @@
 ---
-- name: Preflight | grafana_datasource_default must be a known value
+- name: Default data source must be a known value
   ansible.builtin.assert:
     that:
       - grafana_datasource_default in ['primary', 'replica']
@@ -11,7 +11,7 @@
       external_pg_replica_host or HAProxy
     quiet: true
 
-- name: Preflight | Require a non-default Grafana admin password
+- name: Require a non-default Grafana admin password
   ansible.builtin.assert:
     that:
       - grafana_admin_password != 'webitel'
@@ -19,7 +19,7 @@
     quiet: true
   run_once: true
 
-- name: Preflight | Require a Grafana secret key
+- name: Require a Grafana secret key
   ansible.builtin.assert:
     that:
       - grafana_secret_key | string | length >= 32

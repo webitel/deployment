@@ -1,5 +1,5 @@
 ---
-- name: Preflight | webitel_version must be MAJOR.MINOR
+- name: Webitel version must be MAJOR.MINOR
   ansible.builtin.assert:
     that:
       - webitel_version is defined
@@ -12,7 +12,7 @@
     quiet: true
   run_once: true
 
-- name: Preflight | Require Debian 12 (bookworm) or 13 (trixie)
+- name: Require Debian 12 (bookworm) or 13 (trixie)
   ansible.builtin.assert:
     that:
       - ansible_facts.distribution == 'Debian'
@@ -22,7 +22,7 @@
       Webitel {{ webitel_version }} supports Debian 12 (PostgreSQL 15) and Debian 13 (PostgreSQL 18).
     quiet: true
 
-- name: Preflight | Require S3 repo credentials
+- name: Require S3 repo credentials
   ansible.builtin.assert:
     that:
       - webitel_repo_s3_access_key | default('') | length > 0
@@ -31,7 +31,7 @@
     quiet: true
   when: webitel_repo_uri is match('s3://')
 
-- name: Preflight | Require APT mirror credentials
+- name: Require APT mirror credentials
   ansible.builtin.assert:
     that:
       - (apt_mirror_username | default('')) | length > 0

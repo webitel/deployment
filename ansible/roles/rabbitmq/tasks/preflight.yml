@@ -1,5 +1,5 @@
 ---
-- name: Preflight | Require an Erlang cookie for a RabbitMQ cluster
+- name: Require an Erlang cookie for a RabbitMQ cluster
   ansible.builtin.assert:
     that:
       - rabbitmq_erlang_cookie != 'WEBITELRABBITMQCOOKIE'

@@ -1,11 +1,11 @@
 ---
-- name: Preflight | Require amd64 on FreeSWITCH hosts
+- name: Require amd64 on FreeSWITCH hosts
   ansible.builtin.assert:
     that: ansible_facts.architecture == 'x86_64'
     fail_msg: "FreeSWITCH modules require amd64, got {{ ansible_facts.architecture }}"
     quiet: true
 
-- name: Preflight | Require SignalWire key on FreeSWITCH hosts
+- name: Require SignalWire key on FreeSWITCH hosts
   ansible.builtin.assert:
     that:
       - freeswitch_signalwire_key | length > 0
