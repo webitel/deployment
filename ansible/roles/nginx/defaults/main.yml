@@ -36,11 +36,14 @@ nginx_tls_dir: /etc/nginx/ssl
 nginx_tls_cert_path: "{{ nginx_tls_dir }}/{{ nginx_site_name }}.crt"
 nginx_tls_key_path: "{{ nginx_tls_dir }}/{{ nginx_site_name }}.key"
 
-# provided: controller-side paths; required when nginx_tls_mode is provided.
+# provided: the certificate and key as PEM, or controller-side paths to them in the _file
+# variables; one of each pair is required when nginx_tls_mode is provided.
 nginx_tls_cert: ""
 nginx_tls_key: ""
+nginx_tls_cert_file: ""
+nginx_tls_key_file: ""
 # provided (optional): controller-side intermediate CA paths, closest to leaf first.
-# Empty: nginx_tls_cert must be the full chain.
+# Empty: the certificate must be the full chain.
 nginx_tls_chain: []
 
 nginx_tls_self_signed_key_type: RSA

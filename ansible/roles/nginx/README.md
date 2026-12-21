@@ -41,7 +41,7 @@ inventory uses `127.0.0.1`.
 | Mode | Behaviour |
 |------|-----------|
 | `letsencrypt` | Let's Encrypt cert via the `certbot` role (`playbooks/web.yml`). Public domains only. |
-| `provided` | Operator supplies `nginx_tls_cert` / `nginx_tls_key` (controller-side paths); the role copies them to `/etc/nginx/ssl/<site>.{crt,key}` and enables TLS. Set `nginx_tls_chain` (list of intermediates) to assemble the full chain on the target. |
+| `provided` | Operator supplies the certificate and key as PEM in `nginx_tls_cert` / `nginx_tls_key`, or as controller-side paths in `nginx_tls_cert_file` / `nginx_tls_key_file`; the role writes them to `/etc/nginx/ssl/<site>.{crt,key}` and enables TLS. Set `nginx_tls_chain` (list of intermediates) to assemble the full chain on the target. |
 | `self_signed` | Default. The role generates a self-signed cert for `nginx_site_name` and enables TLS; browsers show a warning. |
 
 For `provided` / `self_signed` the role adds, in managed `blockinfile` regions:
