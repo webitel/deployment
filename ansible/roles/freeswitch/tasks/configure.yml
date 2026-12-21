@@ -154,8 +154,8 @@
         _freeswitch_dispatcher_rows: >-
           {{ _freeswitch_dispatcher_rows | default([]) + [{
                'setid': hostvars[item].freeswitch_dispatcher_setid | default(freeswitch_dispatcher_setid) | int,
-               'destination': 'sip:' ~ hostvars[item].ansible_default_ipv4.address ~ ':5080',
-               'description': hostvars[item].ansible_hostname,
+               'destination': 'sip:' ~ hostvars[item].ansible_facts.default_ipv4.address ~ ':5080',
+               'description': hostvars[item].ansible_facts.hostname,
              }] }}
       loop: "{{ groups['freeswitch'] | default([]) }}"
 

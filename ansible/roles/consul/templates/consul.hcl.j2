@@ -7,7 +7,7 @@ performance {
 
 data_dir   = "{{ consul_data_dir }}"
 log_level  = "{{ consul_log_level }}"
-node_name  = "{{ ansible_hostname }}"
+node_name  = "{{ ansible_facts.hostname }}"
 
 bind_addr      = "{{ consul_bind_address }}"
 advertise_addr = "{{ consul_bind_address }}"
@@ -25,7 +25,7 @@ ui_config {
 }
 
 {% if consul_server_hosts | length > 0 %}
-retry_join = [{% for h in consul_server_hosts if h != inventory_hostname %}"{{ hostvars[h].ansible_default_ipv4.address }}"{{ ", " if not loop.last }}{% else %}"{{ consul_bind_address }}"{% endfor %}]
+retry_join = [{% for h in consul_server_hosts if h != inventory_hostname %}"{{ hostvars[h].ansible_facts.default_ipv4.address }}"{{ ", " if not loop.last }}{% else %}"{{ consul_bind_address }}"{% endfor %}]
 {% endif %}
 
 {% if consul_tls_enabled | bool %}
