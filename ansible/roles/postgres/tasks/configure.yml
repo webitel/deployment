@@ -27,7 +27,7 @@
     contype: host
     databases: all
     users: all
-    address: "{{ hostvars[item].ansible_default_ipv4.address }}/32"
+    address: "{{ hostvars[item].ansible_facts.default_ipv4.address }}/32"
     state: absent
   loop: "{{ groups['all'] }}"
   notify: reload postgresql
@@ -38,7 +38,7 @@
     contype: host
     databases: all
     users: "{{ webitel_pg_user }}"
-    address: "{{ hostvars[item].ansible_default_ipv4.address }}/32"
+    address: "{{ hostvars[item].ansible_facts.default_ipv4.address }}/32"
     method: scram-sha-256
     state: present
   loop: "{{ groups['all'] }}"
@@ -50,7 +50,7 @@
     contype: host
     databases: "{{ item.1.db }}"
     users: "{{ item.1.user }}"
-    address: "{{ hostvars[item.0].ansible_default_ipv4.address }}/32"
+    address: "{{ hostvars[item.0].ansible_facts.default_ipv4.address }}/32"
     method: scram-sha-256
     state: present
   loop: >-

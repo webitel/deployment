@@ -25,7 +25,7 @@ nginx_upstream_opensips: >-
 nginx_upstream_grafana: >-
   {{ '127.0.0.1' if single_node
      else ('$grafana_backend' if nomad_managed | default(false)
-           else (hostvars[groups['grafana'][0]].ansible_default_ipv4.address
+           else (hostvars[groups['grafana'][0]].ansible_facts.default_ipv4.address
                  if groups['grafana'] | default([]) | length > 0
                  else '127.0.0.1')) }}
 

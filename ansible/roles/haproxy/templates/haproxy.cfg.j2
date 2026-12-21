@@ -35,7 +35,7 @@ listen postgres-rw
     http-check expect status 200
     default-server inter {{ haproxy_pg_check_inter }} fall 2 rise 2 port 8008{{ ' check-ssl verify none' if haproxy_pg_check_tls | bool else '' }} on-marked-down shutdown-sessions
 {% for h in groups['patroni'] | default([]) | sort %}
-    server {{ h }} {{ hostvars[h].ansible_default_ipv4.address | default(hostvars[h].ansible_host) }}:5432 check
+    server {{ h }} {{ hostvars[h].ansible_facts.default_ipv4.address | default(hostvars[h].ansible_host) }}:5432 check
 {% endfor %}
 {% else %}
     server-template pgrw 1 {{ haproxy_pg_primary_tag }}.{{ webitel_patroni_scope }}.service.consul:5432 check resolvers consul resolve-prefer ipv4
