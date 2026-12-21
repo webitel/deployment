@@ -130,11 +130,25 @@
     - name: Preflight | Require cert+key sources for provided TLS
       ansible.builtin.assert:
         that:
-          - nginx_tls_cert | default('') | length > 0
-          - nginx_tls_key | default('') | length > 0
+          - (nginx_tls_cert | default('') | length > 0) or (nginx_tls_cert_file | default('') | length > 0)
+          - (nginx_tls_key | default('') | length > 0) or (nginx_tls_key_file | default('') | length > 0)
         fail_msg: >-
-          nginx_tls_mode=provided requires nginx_tls_cert and nginx_tls_key
-          (controller-side paths to certificate and private key)
+          nginx_tls_mode=provided requires the certificate and private key as PEM in
+          nginx_tls_cert and nginx_tls_key, or as controller-side paths in
+          nginx_tls_cert_file and nginx_tls_key_file
+        quiet: true
+      when:
+        - "'nginx' in group_names"
+        - nginx_tls_mode | default('self_signed') == 'provided'
+
+    - name: Preflight | nginx_tls_cert and nginx_tls_key hold PEM, not paths
+      ansible.builtin.assert:
+        that:
+          - (nginx_tls_cert | default('') | length == 0) or ('-----BEGIN ' in nginx_tls_cert)
+          - (nginx_tls_key | default('') | length == 0) or ('-----BEGIN ' in nginx_tls_key)
+        fail_msg: >-
+          nginx_tls_cert and nginx_tls_key take PEM; set controller-side paths in
+          nginx_tls_cert_file and nginx_tls_key_file
         quiet: true
       when:
         - "'nginx' in group_names"
