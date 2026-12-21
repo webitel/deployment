@@ -35,6 +35,6 @@ patroni_app_user: "{{ webitel_pg_user }}"
 patroni_is_standby: "{{ patroni_is_standby_dc | default(false) }}"
 patroni_standby_cluster_host: >-
   {{ _topology_patroni_primary_hosts | default([])
-     | map('extract', hostvars, ['ansible_default_ipv4', 'address'])
+     | map('extract', hostvars, ['ansible_facts', 'default_ipv4', 'address'])
      | join(',') }}
 patroni_standby_cluster_port: 5432
