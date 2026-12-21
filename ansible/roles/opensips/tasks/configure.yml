@@ -63,7 +63,7 @@
   ansible.builtin.replace:
     path: /etc/opensips/opensips.cfg
     regexp: '(^.*)\s"udp:127\.0\.0\.1:60000"(.*$)'
-    replace: '\1 "udp:{{ hostvars[_topology_rtpengine_dc_hosts[0]].ansible_default_ipv4.address }}:60000"\2'
+    replace: '\1 "udp:{{ hostvars[_topology_rtpengine_dc_hosts[0]].ansible_facts.default_ipv4.address }}:60000"\2'
   when:
     - not single_node | default(false)
     - _topology_rtpengine_dc_hosts | default([]) | length == 1
