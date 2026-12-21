@@ -1,6 +1,9 @@
 ---
+# PEM of the key; empty = generate it on the controller.
+webitel_storage_key: "" # noqa: var-naming[no-role-prefix]
+
 # Controller-side, git-ignored.
-webitel_storage_key_local_path: "{{ inventory_dir }}/storage/key.pem"
+webitel_storage_key_file: "{{ inventory_dir }}/storage/key.pem"
 
 webitel_storage_key_remote_path: /opt/storage/key.pem
 
