@@ -14,6 +14,7 @@
   until: grafana_gpg_key is succeeded
   retries: 5
   delay: 2
+  check_mode: false
 
 - name: Dearmor Grafana GPG key
   ansible.builtin.command:
