@@ -1,16 +1,17 @@
 ---
 - name: Ensure local storage-key directory exists (controller)
   ansible.builtin.file:
-    path: "{{ webitel_storage_key_local_path | dirname }}"
+    path: "{{ webitel_storage_key_file | dirname }}"
     state: directory
     mode: "0700"
   delegate_to: localhost
   run_once: true
   become: false
+  when: webitel_storage_key | length == 0
 
 - name: Generate storage signing key (controller)
   community.crypto.openssl_privatekey:
-    path: "{{ webitel_storage_key_local_path }}"
+    path: "{{ webitel_storage_key_file }}"
     type: "{{ webitel_storage_key_type }}"
     size: "{{ webitel_storage_key_size | int }}"
     format: pkcs1
@@ -18,6 +19,7 @@
   delegate_to: localhost
   run_once: true
   become: false
+  when: webitel_storage_key | length == 0
 
 - name: Resolve webitel units present on this host
   ansible.builtin.set_fact:
@@ -46,9 +48,21 @@
 
 - name: Distribute storage signing key
   ansible.builtin.copy:
-    src: "{{ webitel_storage_key_local_path }}"
+    src: "{{ webitel_storage_key_file }}"
     dest: "{{ webitel_storage_key_remote_path }}"
     owner: "{{ _webitel_storage_key_user }}"
     group: "{{ _webitel_storage_key_group }}"
     mode: "{{ webitel_storage_key_mode }}"
+  when: webitel_storage_key | length == 0
+  notify: restart webitel storage key consumers
+
+- name: Install provided storage signing key
+  ansible.builtin.copy:
+    content: "{{ webitel_storage_key | trim }}\n"
+    dest: "{{ webitel_storage_key_remote_path }}"
+    owner: "{{ _webitel_storage_key_user }}"
+    group: "{{ _webitel_storage_key_group }}"
+    mode: "{{ webitel_storage_key_mode }}"
+  no_log: true
+  when: webitel_storage_key | length > 0
   notify: restart webitel storage key consumers

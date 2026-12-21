@@ -154,6 +154,24 @@
         - "'nginx' in group_names"
         - nginx_tls_mode | default('self_signed') == 'provided'
 
+    - name: Preflight | webitel_storage_key holds PEM, not a path
+      ansible.builtin.assert:
+        that:
+          - (webitel_storage_key | default('') | length == 0) or ('-----BEGIN ' in webitel_storage_key)
+        fail_msg: >-
+          webitel_storage_key takes the key as PEM; leave it empty to generate the key
+          on the controller under webitel_storage_key_file
+        quiet: true
+      when: group_names | intersect(['webitel_storage', 'webitel_engine', 'webitel_flow_manager']) | length > 0
+
+    - name: Preflight | webitel_storage_key_local_path is renamed
+      ansible.builtin.assert:
+        that:
+          - webitel_storage_key_local_path is not defined
+        fail_msg: "webitel_storage_key_local_path is renamed to webitel_storage_key_file"
+        quiet: true
+      when: group_names | intersect(['webitel_storage', 'webitel_engine', 'webitel_flow_manager']) | length > 0
+
     - name: Preflight | Require a cookie seed of our own
       ansible.builtin.assert:
         that:
