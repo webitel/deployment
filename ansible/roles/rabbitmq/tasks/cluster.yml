@@ -28,6 +28,7 @@
     mode: "0400"
   check_mode: true
   no_log: true
+  diff: false
   register: _rabbitmq_cookie_check
 
 - name: Stop rabbitmq before changing the erlang cookie or resetting the node
@@ -50,4 +51,5 @@
     group: rabbitmq
     mode: "0400"
   no_log: true
+  diff: false
   notify: restart rabbitmq

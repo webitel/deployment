@@ -23,6 +23,7 @@
     owner: root
     group: root
     mode: "0600"
+  diff: false
   when: base_repo_s3 | bool
 
 - name: Copy Webitel APT GPG public key (armored)
