@@ -17,6 +17,7 @@
       until: nginx_gpg_key is succeeded
       retries: 5
       delay: 2
+      check_mode: false
 
     - name: Dearmor nginx.org GPG key
       ansible.builtin.command:

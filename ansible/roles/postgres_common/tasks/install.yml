@@ -11,6 +11,7 @@
     mode: "0644"
     force: true
   register: postgres_common_pgdg_key
+  check_mode: false
 
 - name: Dearmor PGDG key
   ansible.builtin.command:
@@ -37,6 +38,7 @@
     mode: "0644"
     force: true
   register: postgres_common_timescale_key
+  check_mode: false
 
 - name: Dearmor TimescaleDB key
   ansible.builtin.command:

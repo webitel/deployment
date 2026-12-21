@@ -14,6 +14,7 @@
   until: rtpengine_keyring_download is succeeded
   retries: 5
   delay: 2
+  check_mode: false
 
 - name: Install ngcp-keyring package
   ansible.builtin.apt:
