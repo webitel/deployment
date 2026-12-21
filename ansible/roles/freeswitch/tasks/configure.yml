@@ -34,6 +34,7 @@
     group: freeswitch
     mode: "0640"
   loop: "{{ freeswitch_config_files }}"
+  diff: false
   when:
     - not _freeswitch_downloaded.stat.exists
     - webitel_config_src_dir | length > 0
