@@ -1,0 +1,8 @@
+---
+- name: Preflight | Require a non-default Grafana admin password
+  ansible.builtin.assert:
+    that:
+      - grafana_admin_password != 'webitel'
+    fail_msg: "Set vault_grafana_admin_password"
+    quiet: true
+  run_once: true

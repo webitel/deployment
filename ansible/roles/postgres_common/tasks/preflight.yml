@@ -1,0 +1,21 @@
+---
+- name: Preflight | Database hosts must run the same Debian release
+  ansible.builtin.assert:
+    that:
+      - _postgres_common_db_releases | length <= 1
+    fail_msg: >-
+      PostgreSQL and Patroni hosts run different Debian releases ({{ _postgres_common_db_releases | join(', ') }}),
+      which gives them different PostgreSQL majors.
+    quiet: true
+  vars:
+    _postgres_common_db_releases: >-
+      {{ ((groups['postgres'] | default([])) + (groups['patroni'] | default([])))
+         | map('extract', hostvars) | selectattr('ansible_facts.distribution_major_version', 'defined')
+         | map(attribute='ansible_facts.distribution_major_version') | unique | sort }}
+  run_once: true
+
+- name: Preflight | Require amd64 on PostgreSQL and Patroni hosts
+  ansible.builtin.assert:
+    that: ansible_facts.architecture == 'x86_64'
+    fail_msg: "PostgreSQL with webitel extension requires amd64, got {{ ansible_facts.architecture }}"
+    quiet: true

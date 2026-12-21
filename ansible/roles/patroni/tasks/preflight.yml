@@ -1,0 +1,11 @@
+---
+- name: Preflight | Require non-default Patroni passwords
+  ansible.builtin.assert:
+    that:
+      - patroni_superuser_password != 'webitel'
+      - patroni_replication_password != 'webitel'
+      - patroni_rewind_password != 'webitel'
+      - patroni_restapi_password != 'webitel'
+    fail_msg: "Set vault_patroni_superuser_password, vault_patroni_replication_password, vault_patroni_rewind_password and vault_patroni_restapi_password"
+    quiet: true
+  run_once: true

@@ -1,0 +1,10 @@
+---
+- name: Preflight | Require an Erlang cookie for a RabbitMQ cluster
+  ansible.builtin.assert:
+    that:
+      - rabbitmq_erlang_cookie != 'WEBITELRABBITMQCOOKIE'
+      - rabbitmq_erlang_cookie | length >= 20
+    fail_msg: "Set vault_rabbitmq_erlang_cookie to a random string of at least 20 characters"
+    quiet: true
+  run_once: true
+  when: groups['rabbitmq'] | length > 1

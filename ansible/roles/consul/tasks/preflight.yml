@@ -1,0 +1,9 @@
+---
+- name: Preflight | Require a Consul gossip key on multi-host
+  ansible.builtin.assert:
+    that:
+      - consul_encrypt_key is match('^([A-Za-z0-9+/]{22}==|[A-Za-z0-9+/]{43}=)$')
+    fail_msg: "Set vault_consul_encrypt_key to the output of 'consul keygen'"
+    quiet: true
+  run_once: true
+  when: groups['all'] | length > 1
