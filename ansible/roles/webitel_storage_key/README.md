@@ -1,16 +1,16 @@
 # Role: webitel_storage_key
 
-Generates the `webitel-storage` URL-signing key once on the Ansible controller and copies it to every consuming host (storage, engine, flow_manager) in all datacenters.
+Generates the `webitel-storage` URL-signing key once on the Ansible controller (or takes it from `webitel_storage_key`) and copies it to every consuming host (storage, engine, flow_manager) in all datacenters.
 
 ## Overview
 
 `webitel-storage`, `webitel-engine` and `webitel-flow-manager` read the RSA URL-signing key at `/opt/storage/key.pem`.
 
-- The key is created once on the controller under `webitel_storage_key_local_path` (defaults to `{{ inventory_dir }}/storage/key.pem`), in **PKCS#1** format.
+- The key is taken as PEM from `webitel_storage_key`. When it is empty, the key is created once on the controller under `webitel_storage_key_file` (defaults to `{{ inventory_dir }}/storage/key.pem`), in **PKCS#1** format.
 - It is copied to `webitel_storage_key_remote_path` (`/opt/storage/key.pem`) on each host, owned by `webitel_service_user:webitel_service_group` (topology), mode `0600`. The role creates that account if it is missing.
 - When the key changes, the running consumer units on the host are restarted. The consumer units are the catalog units (`roles/topology/vars/services.yml`) of the services in `webitel_storage_key_services`.
 
-**Important:** The signing key is stored only on the controller in `webitel_storage_key_local_path`, excluded from version control via `.gitignore` (`inventories/*/storage/`). Losing it invalidates all previously signed URLs. Back it up securely.
+**Important:** Without `webitel_storage_key`, the signing key is stored only on the controller in `webitel_storage_key_file`, excluded from version control via `.gitignore` (`inventories/*/storage/`). Losing it invalidates all previously signed URLs. Back it up securely. In CI, where every job starts from a clean checkout, set `webitel_storage_key`: otherwise each run generates and distributes a new key.
 
 ## Requirements
 
