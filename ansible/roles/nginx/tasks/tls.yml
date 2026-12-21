@@ -46,44 +46,29 @@
   when: nginx_tls_mode == 'self_signed'
   notify: restart nginx
 
-- name: Copy provided private key
+- name: Install provided private key
   ansible.builtin.copy:
-    src: "{{ nginx_tls_key }}"
+    content: "{{ (nginx_tls_key if nginx_tls_key | length > 0 else lookup('ansible.builtin.file', nginx_tls_key_file)) | trim }}\n"
     dest: "{{ nginx_tls_key_path }}"
     owner: root
     group: root
     mode: "0640"
-  when:
-    - nginx_tls_mode == 'provided'
-    - nginx_tls_key | length > 0
+  no_log: true
+  when: nginx_tls_mode == 'provided'
   notify: restart nginx
 
-- name: Copy provided certificate (full chain in one file)
+- name: Install provided certificate with its chain
   ansible.builtin.copy:
-    src: "{{ nginx_tls_cert }}"
+    content: "{{ (_nginx_tls_leaf + query('ansible.builtin.file', *nginx_tls_chain)) | map('trim') | join('\n') }}\n"
     dest: "{{ nginx_tls_cert_path }}"
     owner: root
     group: root
     mode: "0644"
-  when:
-    - nginx_tls_mode == 'provided'
-    - nginx_tls_cert | length > 0
-    - nginx_tls_chain | length == 0
-  notify: restart nginx
-
-- name: Assemble full-chain certificate (leaf + intermediate(s))
-  ansible.builtin.copy:
-    dest: "{{ nginx_tls_cert_path }}"
-    owner: root
-    group: root
-    mode: "0644"
-    content: |-
-      {% for f in [nginx_tls_cert] + nginx_tls_chain %}
-      {{ lookup('ansible.builtin.file', f) }}
-      {% endfor %}
-  when:
-    - nginx_tls_mode == 'provided'
-    - nginx_tls_chain | length > 0
+  vars:
+    _nginx_tls_leaf: >-
+      {{ [nginx_tls_cert] if nginx_tls_cert | length > 0
+         else query('ansible.builtin.file', nginx_tls_cert_file) }}
+  when: nginx_tls_mode == 'provided'
   notify: restart nginx
 
 - name: Set server_name in TLS server block
