@@ -26,6 +26,7 @@
   until: freeswitch_gpg_download is succeeded
   retries: 5
   delay: 2
+  check_mode: false
 
 - name: Dearmor SignalWire GPG key
   ansible.builtin.command:
