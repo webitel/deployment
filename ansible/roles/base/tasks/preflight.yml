@@ -19,7 +19,7 @@
       - ansible_facts.distribution_major_version in ['12', '13']
     fail_msg: >-
       Unsupported OS: {{ ansible_facts.distribution }} {{ ansible_facts.distribution_major_version }}.
-      Webitel 26.06 supports Debian 12 (PostgreSQL 15) and Debian 13 (PostgreSQL 18).
+      Webitel {{ webitel_version }} supports Debian 12 (PostgreSQL 15) and Debian 13 (PostgreSQL 18).
     quiet: true
 
 - name: Preflight | Require S3 repo credentials
@@ -29,3 +29,13 @@
       - webitel_repo_s3_secret_key | default('') | length > 0
     fail_msg: "Set vault_webitel_repo_s3_access_key and vault_webitel_repo_s3_secret_key"
     quiet: true
+  when: webitel_repo_uri is match('s3://')
+
+- name: Preflight | Require APT mirror credentials
+  ansible.builtin.assert:
+    that:
+      - (apt_mirror_username | default('')) | length > 0
+      - (apt_mirror_password | default(vault_apt_mirror_password | default(''))) | length > 0
+    fail_msg: "apt_mirror_host is set: set apt_mirror_username and vault_apt_mirror_password"
+    quiet: true
+  when: (apt_mirror_host | default('')) | length > 0

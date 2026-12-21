@@ -8,16 +8,19 @@ sudo -s
 apt-get update
 apt-get install -qqy --no-install-recommends gnupg wget lsb-release apt-transport-s3
 
+read -rp 'Access key: ' S3_ACCESS_KEY
+read -rsp 'Secret key: ' S3_SECRET_KEY; echo
+install -m 600 /dev/null /etc/apt/s3auth.conf
 cat > /etc/apt/s3auth.conf <<EOF
-AccessKeyId = webitel_repo_access_key
-SecretAccessKey = webitel_repo_secret_key
+AccessKeyId = ${S3_ACCESS_KEY}
+SecretAccessKey = ${S3_SECRET_KEY}
 Region = eu-central-1
 EOF
-chmod 600 /etc/apt/s3auth.conf
+unset S3_ACCESS_KEY S3_SECRET_KEY
 
-wget -qO- https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.06/ansible/roles/base/files/webitel-apt-repo.gpg.pub \
+wget -qO- https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.10/ansible/roles/base/files/webitel-apt-repo.gpg.pub \
   | gpg --dearmor -o /usr/share/keyrings/webitel-apt-repo.gpg
-echo "deb [signed-by=/usr/share/keyrings/webitel-apt-repo.gpg] s3://webitel-apt-repo `lsb_release -sc` 26.6-releases main" > /etc/apt/sources.list.d/webitel.list
+echo "deb [signed-by=/usr/share/keyrings/webitel-apt-repo.gpg] s3://webitel-apt-repo `lsb_release -sc` 26.10-releases main" > /etc/apt/sources.list.d/webitel.list
 
 apt-get update
 ```
@@ -42,83 +45,48 @@ EOF
 sysctl -p
 ```
 
-### Core services
+### Encryption keys
+
+Every node with Webitel services needs the same keys.
+
 ```shell
-apt install webitel-core
-
-cd /opt/webitel
-cp etc/default/webitel /etc/default/webitel
-cp etc/systemd/system/webitel-app.service /etc/systemd/system/
-cp etc/systemd/system/webitel-uac.service /etc/systemd/system/
-cp etc/systemd/system/webitel-api.service /etc/systemd/system/
-
-systemctl enable --now webitel-app webitel-uac webitel-api
+apt install webitel-cryptoctl
+addgroup --system webitel-svc
+install -d -m 0750 -o root -g webitel-svc /var/lib/webitel/crypto
 ```
 
-### Storage service
+On the first node:
+
 ```shell
-apt install webitel-storage
-
-cp /opt/webitel/etc/systemd/system/storage.service /etc/systemd/system/
-
-systemctl enable --now storage
+(umask 077
+ webitel-cryptoctl keygen > /var/lib/webitel/crypto/.cipher
+ webitel-cryptoctl keygen > /var/lib/webitel/crypto/.search)
+chown root:webitel-svc /var/lib/webitel/crypto/.cipher /var/lib/webitel/crypto/.search
+chmod 0640 /var/lib/webitel/crypto/.cipher /var/lib/webitel/crypto/.search
 ```
 
-### Engine service
+Copy `.cipher` and `.search` with the same owner and mode to the other nodes.
+
+### Services
+
+On a node install only the packages of its services.
+
 ```shell
-apt install webitel-engine
-
-cp /opt/webitel/etc/systemd/system/engine.service /etc/systemd/system/
-
-systemctl enable --now engine
+apt install webitel-core webitel-storage webitel-engine webitel-flow-manager \
+  webitel-messages webitel-call-center webitel-cases webitel-logger
 ```
 
-### FlowManager service
+Packages enable the `webitel-<name>` units and do not start them. Set the parameters in
+`/etc/default/webitel-<name>`, then start the units. `webitel-call-center` starts after `webitel-messages-srv`.
+
 ```shell
-apt install webitel-flow-manager
-
-cp /opt/webitel/etc/systemd/system/flow_manager.service /etc/systemd/system/
-
-systemctl enable --now flow_manager
+systemctl start webitel-app webitel-uac webitel-api webitel-storage webitel-engine webitel-flow-manager \
+  webitel-messages-bot webitel-messages-srv webitel-cases webitel-logger
+systemctl start webitel-call-center
 ```
 
-### Messages service
-```shell
-apt install webitel-messages
-
-cp /opt/webitel/etc/systemd/system/messages-bot.service /etc/systemd/system/
-cp /opt/webitel/etc/systemd/system/messages-srv.service /etc/systemd/system/
-
-systemctl enable --now messages-bot messages-srv
-```
-
-### CallCenter service
-```shell
-apt install webitel-call-center
-
-cp /opt/webitel/etc/systemd/system/call_center.service /etc/systemd/system/
-
-systemctl enable --now call_center
-```
-
-### Cases service
-```shell
-apt install webitel-cases
-
-cp /opt/webitel/etc/default/webitel-cases /etc/default/
-cp /opt/webitel/etc/systemd/system/webitel-cases.service /etc/systemd/system/
-
-systemctl enable --now webitel-cases
-```
-
-### Logger service
-```shell
-apt install webitel-logger
-
-cp /opt/webitel/etc/systemd/system/webitel-logger.service /etc/systemd/system/
-
-systemctl enable --now webitel-logger
-```
+Engine and FlowManager read the storage key `/opt/storage/key.pem`. Copy it with the same owner and mode to
+the Engine and FlowManager nodes that do not run storage.
 
 ## Addons
 

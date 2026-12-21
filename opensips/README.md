@@ -25,6 +25,16 @@ curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/main/opensi
   -o /etc/opensips/opensips.cfg
 ```
 
+### Database
+Set the password of the `opensips_proxy` database user
+(see [PostgreSQL → OpenSIPS user](../postgresql/README.md#opensips-user)) in the `db_urls` DSN:
+```shell
+read -rsp 'PostgreSQL password for opensips_proxy: ' PG_PASS; echo
+export PG_PASS
+sudo --preserve-env=PG_PASS perl -pi -e 's#(postgres://opensips_proxy:)[^@]*@#${1}$ENV{PG_PASS}@#' /etc/opensips/opensips.cfg
+unset PG_PASS
+```
+
 ## Run
 ```shell
 systemctl enable opensips
@@ -92,7 +102,10 @@ To make opensips work with `fail2ban`, you will have to send the logs to a diffe
     # Values:  TEXT
     #
 
-    failregex = Auth error for .* from <HOST> (.*) cause -[0-9]
+    # The client chooses the User-Agent ($ua) and the From user, so a line can hold
+    # several "from <address>". The real source ($si) is always the first one,
+    # right after a token without spaces; never match greedily up to it.
+    failregex = Auth error for \S+ from <HOST> \(
 
     # Option:  ignoreregex
     # Notes.:  regex to ignore. If this regex matches, the line is ignored.

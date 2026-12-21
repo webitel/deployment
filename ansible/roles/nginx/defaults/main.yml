@@ -1,6 +1,14 @@
 ---
+# nginx.org packages or a mirror of them. Empty: nginx from the Debian repositories.
+nginx_apt_uri: https://nginx.org/packages/debian
+nginx_apt_key_url: https://nginx.org/keys/nginx_signing.key
+nginx_keyring: /usr/share/keyrings/nginx.gpg
+
 nginx_config_url: "{{ webitel_config_base_url }}/nginx/nginx.conf"
 nginx_site_url: "{{ webitel_config_base_url }}/nginx/default"
+# Used instead of the URLs when webitel_config_src_dir is set.
+nginx_config_src: "{{ webitel_config_src_dir }}/nginx/nginx.conf"
+nginx_site_src: "{{ webitel_config_src_dir }}/nginx/default"
 # Multi-host: nginx variables from the Consul map in sites-enabled/default.
 nginx_upstream_storage: >-
   {{ '127.0.0.1' if single_node else '$storage_backend' }}
@@ -17,7 +25,7 @@ nginx_upstream_opensips: >-
 nginx_upstream_grafana: >-
   {{ '127.0.0.1' if single_node
      else ('$grafana_backend' if nomad_managed | default(false)
-           else (hostvars[groups['grafana'][0]].ansible_default_ipv4.address
+           else (hostvars[groups['grafana'][0]].ansible_facts.default_ipv4.address
                  if groups['grafana'] | default([]) | length > 0
                  else '127.0.0.1')) }}
 
@@ -28,11 +36,14 @@ nginx_tls_dir: /etc/nginx/ssl
 nginx_tls_cert_path: "{{ nginx_tls_dir }}/{{ nginx_site_name }}.crt"
 nginx_tls_key_path: "{{ nginx_tls_dir }}/{{ nginx_site_name }}.key"
 
-# provided: controller-side paths; required when nginx_tls_mode is provided.
+# provided: the certificate and key as PEM, or controller-side paths to them in the _file
+# variables; one of each pair is required when nginx_tls_mode is provided.
 nginx_tls_cert: ""
 nginx_tls_key: ""
+nginx_tls_cert_file: ""
+nginx_tls_key_file: ""
 # provided (optional): controller-side intermediate CA paths, closest to leaf first.
-# Empty: nginx_tls_cert must be the full chain.
+# Empty: the certificate must be the full chain.
 nginx_tls_chain: []
 
 nginx_tls_self_signed_key_type: RSA

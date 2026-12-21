@@ -1,5 +1,5 @@
 ---
-# Under nomad only the node currently running a unit restarts it.
+# Only running units restart; the service plays start the others.
 - name: Read storage key consumer state
   ansible.builtin.systemd_service:
     name: "{{ item }}"
@@ -14,5 +14,5 @@
   loop: "{{ _webitel_storage_key_unit_state.results }}"
   loop_control:
     label: "{{ item.item }}"
-  when: not (nomad_managed | default(false)) or item.status.ActiveState == 'active'
+  when: item.status.ActiveState == 'active'
   listen: restart webitel storage key consumers

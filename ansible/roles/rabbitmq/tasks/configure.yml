@@ -42,7 +42,7 @@
   community.rabbitmq.rabbitmq_user:
     user: "{{ rabbitmq_user }}"
     password: "{{ rabbitmq_password }}"
-    node: "rabbit@{{ ansible_hostname }}"
+    node: "rabbit@{{ ansible_facts.hostname }}"
     tags: administrator
     permissions:
       - vhost: /
@@ -55,6 +55,6 @@
 - name: Remove guest user (once per DC)
   community.rabbitmq.rabbitmq_user:
     user: guest
-    node: "rabbit@{{ ansible_hostname }}"
+    node: "rabbit@{{ ansible_facts.hostname }}"
     state: absent
   when: inventory_hostname == (rabbitmq_cluster_hosts | first)

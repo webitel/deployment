@@ -2,6 +2,22 @@
 - name: Resolve cluster topology facts
   ansible.builtin.import_playbook: topology.yml
 
+- name: Webitel encryption keys
+  hosts: webitel_core:webitel_engine:webitel_flow_manager:webitel_storage:webitel_messages
+  become: true
+  any_errors_fatal: "{{ fail_fast | default(true) }}"
+  environment: "{{ proxy_env | default({}) }}"
+  roles:
+    - { role: webitel_crypto, tags: [webitel_crypto] }
+
+- name: Webitel storage signing key
+  hosts: webitel_storage:webitel_engine:webitel_flow_manager
+  become: true
+  any_errors_fatal: "{{ fail_fast | default(true) }}"
+  environment: "{{ proxy_env | default({}) }}"
+  roles:
+    - { role: webitel_storage_key, tags: [webitel_storage_key] }
+
 - name: Webitel core (api, app, uac)
   hosts: webitel_core
   become: true
@@ -17,6 +33,14 @@
   environment: "{{ proxy_env | default({}) }}"
   roles:
     - { role: webitel_service, webitel_service_name: engine, tags: [webitel_engine] }
+
+- name: Webitel messages
+  hosts: webitel_messages
+  become: true
+  any_errors_fatal: "{{ fail_fast | default(true) }}"
+  environment: "{{ proxy_env | default({}) }}"
+  roles:
+    - { role: webitel_service, webitel_service_name: messages, tags: [webitel_messages] }
 
 - name: Webitel call center
   hosts: webitel_call_center
@@ -41,14 +65,6 @@
   environment: "{{ proxy_env | default({}) }}"
   roles:
     - { role: webitel_service, webitel_service_name: storage, tags: [webitel_storage] }
-
-- name: Webitel messages
-  hosts: webitel_messages
-  become: true
-  any_errors_fatal: "{{ fail_fast | default(true) }}"
-  environment: "{{ proxy_env | default({}) }}"
-  roles:
-    - { role: webitel_service, webitel_service_name: messages, tags: [webitel_messages] }
 
 - name: Webitel logger
   hosts: webitel_logger
@@ -87,14 +103,6 @@
       tags: [webitel_media_exporter]
   roles:
     - { role: webitel_service, webitel_service_name: media_exporter, tags: [webitel_media_exporter] }
-
-- name: Webitel storage signing key
-  hosts: webitel_storage:webitel_engine:webitel_flow_manager
-  become: true
-  any_errors_fatal: "{{ fail_fast | default(true) }}"
-  environment: "{{ proxy_env | default({}) }}"
-  roles:
-    - { role: webitel_storage_key, tags: [webitel_storage_key] }
 
 - name: Verify webitel units are running
   hosts:

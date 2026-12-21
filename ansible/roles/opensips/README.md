@@ -6,7 +6,8 @@ Installs and configures OpenSIPS from the official APT repository for Webitel SI
 
 `opensips.cfg` is downloaded from `opensips_config_url`
 (`{{ webitel_config_base_url }}/opensips/opensips.cfg`) while `/etc/opensips/.bootstrap`
-is absent. The role then sets the values below on every run. To download the config
+is absent, or copied from `opensips_config_src` when `webitel_config_src_dir` is set.
+The role then sets the values below on every run. To download the config
 again, delete `/etc/opensips/.bootstrap` and re-run the role.
 
 ## Variables
@@ -17,7 +18,7 @@ See `defaults/main.yml` for configurable variables.
 
 In every mode, from the topology facts:
 
-- PostgreSQL DSN → `webitel_pg_user`, `webitel_pg_password`, `webitel_pg_host`:`webitel_pg_port`
+- PostgreSQL DSN → `opensips_proxy`, `webitel_pg_proxy_password`, `webitel_pg_host`:`webitel_pg_port`
 - RabbitMQ connection → `webitel_amqp_user`, `webitel_amqp_password`, `webitel_amqp_host`:`webitel_amqp_port`
 - FreeSWITCH dispatcher set → `freeswitch_dispatcher_setid`
 

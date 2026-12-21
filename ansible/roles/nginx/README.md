@@ -1,6 +1,8 @@
 # nginx
 
-Installs NGINX as the Webitel reverse proxy. Runs the `certbot` role when `nginx_tls_mode` is `letsencrypt`.
+Installs NGINX from nginx.org (`nginx_apt_uri`, see APT mirrors in `ansible/README.md`) as
+the Webitel reverse proxy.
+Runs the `certbot` role when `nginx_tls_mode` is `letsencrypt`.
 
 See `defaults/main.yml` for configurable variables.
 
@@ -10,7 +12,8 @@ See `defaults/main.yml` for configurable variables.
 
 `nginx.conf` and `sites-enabled/default` are downloaded from `nginx_config_url` and
 `nginx_site_url` (`{{ webitel_config_base_url }}/nginx/...`) while `/etc/nginx/.bootstrap`
-is absent. The role then sets the upstream addresses and ports on every run. To download
+is absent, or copied from `nginx_config_src` and `nginx_site_src` when
+`webitel_config_src_dir` is set. The role then sets the upstream addresses and ports on every run. To download
 the configs again, delete `/etc/nginx/.bootstrap` and re-run the role.
 
 ## Consul discovery (multi-host)
@@ -38,12 +41,12 @@ inventory uses `127.0.0.1`.
 | Mode | Behaviour |
 |------|-----------|
 | `letsencrypt` | Let's Encrypt cert via the `certbot` role (`playbooks/web.yml`). Public domains only. |
-| `provided` | Operator supplies `nginx_tls_cert` / `nginx_tls_key` (controller-side paths); the role copies them to `/etc/nginx/ssl/<site>.{crt,key}` and enables TLS. Set `nginx_tls_chain` (list of intermediates) to assemble the full chain on the target. |
+| `provided` | Operator supplies the certificate and key as PEM in `nginx_tls_cert` / `nginx_tls_key`, or as controller-side paths in `nginx_tls_cert_file` / `nginx_tls_key_file`; the role writes them to `/etc/nginx/ssl/<site>.{crt,key}` and enables TLS. Set `nginx_tls_chain` (list of intermediates) to assemble the full chain on the target. |
 | `self_signed` | Default. The role generates a self-signed cert for `nginx_site_name` and enables TLS; browsers show a warning. |
 
 For `provided` / `self_signed` the role adds, in managed `blockinfile` regions:
 
-- `listen 443 ssl http2` + `ssl_certificate` / `ssl_certificate_key` into the existing content `server{}`, and
+- `listen 443 ssl` + `http2 on` + `ssl_certificate` / `ssl_certificate_key` into the existing content `server{}`, and
 - a separate `server{}` on `:80` that `return 301`s to `https://$host$request_uri`.
 
 Changing `nginx_tls_cert_path` or `nginx_site_name` re-renders these regions. In `letsencrypt` mode `certbot --nginx --redirect` configures TLS.

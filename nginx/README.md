@@ -8,8 +8,19 @@ NGINX has evolved from a web server to a comprehensive platform for app delivery
 ```shell
 apt-get install -qqy --no-install-recommends gnupg2 wget lsb-release curl
 
+curl -fsSL https://nginx.org/keys/nginx_signing.key | gpg --batch --yes --dearmor -o /usr/share/keyrings/nginx.gpg
+cat > /etc/apt/sources.list.d/nginx.sources <<EOF
+Types: deb
+URIs: https://nginx.org/packages/debian
+Suites: $(lsb_release -sc)
+Components: nginx
+Signed-By: /usr/share/keyrings/nginx.gpg
+EOF
+
 apt update
 apt install nginx
+mkdir -p /etc/nginx/sites-enabled
+rm -f /etc/nginx/conf.d/default.conf
 ```
 
 ### Webitel UI applications
@@ -26,9 +37,8 @@ apt install webitel-auth-app webitel-admin-app webitel-agent-workspace-app \
 
 ### NGINX config file
 ```shell
-rm /etc/nginx/sites-enabled/default && rm /etc/nginx/nginx.conf
-curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.06/nginx/nginx.conf -o /etc/nginx/nginx.conf
-curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.06/nginx/default -o /etc/nginx/sites-enabled/default
+curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.10/nginx/nginx.conf -o /etc/nginx/nginx.conf
+curl https://raw.githubusercontent.com/webitel/deployment/refs/heads/v26.10/nginx/default -o /etc/nginx/sites-enabled/default
 ```
 
 ### Secure communication
@@ -112,6 +122,17 @@ server {
 }
 ```
 
+### Client address
+
+The config passes the address of the connected client as `X-Forwarded-For` and `X-Real-IP` and drops
+the `X-Forwarded-For` the client sent. If a load balancer or another proxy stands in front of NGINX,
+take the client address from it with the [realip](https://nginx.org/en/docs/http/ngx_http_realip_module.html)
+module, so that `$remote_addr` is the client and not the balancer:
+```nginx
+set_real_ip_from 10.0.0.10;      # the balancer address
+real_ip_header   X-Forwarded-For;
+```
+
 ## Run
 ```shell
 systemctl enable --now nginx
@@ -144,10 +165,26 @@ systemctl restart nginx
     sudo apt-get install grafana
     ```
 
-- Change the public-face root url of `Grafana` instance:
-    ```diff
-    - root_url = %(protocol)s://%(domain)s:%(http_port)s/
-    + root_url = %(protocol)s://%(domain)s:%(http_port)s/grafana/
+- Set the `/grafana/` root url, bind to the loopback address, disable the metrics endpoint
+  and hide the version from unauthenticated users:
+    ```shell
+    sudo sed -i -E \
+      -e "s|^[;#[:space:]]*root_url[[:space:]]*=.*$|root_url = %(protocol)s://%(domain)s:%(http_port)s/grafana/|" \
+      -e "/^\[server\]/,/^\[/ s|^[;#[:space:]]*http_addr[[:space:]]*=.*$|http_addr = 127.0.0.1|" \
+      -e "/^\[metrics\]/,/^\[/ s|^[;#[:space:]]*enabled[[:space:]]*=.*$|enabled = false|" \
+      -e "/^\[auth\.anonymous\]/,/^\[/ s|^[;#[:space:]]*hide_version[[:space:]]*=.*$|hide_version = true|" \
+      /etc/grafana/grafana.ini
+    ```
+
+- Set a random secret key before the first start. Every `Grafana` host that uses the same
+  database needs the same key:
+    ```shell
+    GRAFANA_SECRET_KEY=$(openssl rand -hex 32)
+    sudo sed -i -E -f - /etc/grafana/grafana.ini <<EOF
+    /^\[security\]/,/^\[/ s|^[;#[:space:]]*secret_key[[:space:]]*=.*$|secret_key = ${GRAFANA_SECRET_KEY}|
+    /^\[secrets_manager\.encryption\.secret_key\.v1\]/,/^\[/ s|^[;#[:space:]]*secret_key[[:space:]]*=.*$|secret_key = ${GRAFANA_SECRET_KEY}|
+    EOF
+    unset GRAFANA_SECRET_KEY
     ```
 
 - Set the `Grafana` admin password in the `[security]` section before the first start:
@@ -157,23 +194,7 @@ systemctl restart nginx
     ```
     On a running instance:
     ```shell
-    sudo grafana-cli admin reset-admin-password "<password>"
-    ```
-
-- Bind `Grafana` to the loopback address in the `[server]` section:
-    ```ini
-    [server]
-    http_addr = 127.0.0.1
-    ```
-
-- Disable the `Grafana` metrics endpoint in the `[metrics]` section:
-    ```ini
-    [metrics]
-    enabled = false
-    ```
-
-- Hide the `Grafana` version from unauthenticated users in the `[auth.anonymous]` section:
-    ```ini
-    [auth.anonymous]
-    hide_version = true
+    read -rsp 'Grafana admin password: ' GRAFANA_PASS; echo
+    echo "${GRAFANA_PASS}" | sudo grafana-cli admin reset-admin-password --password-from-stdin
+    unset GRAFANA_PASS
     ```

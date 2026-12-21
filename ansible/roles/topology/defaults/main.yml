@@ -2,6 +2,7 @@
 webitel_pg_user: opensips
 webitel_pg_password: "{{ vault_webitel_pg_password | default('webitel') }}"
 webitel_pg_db: webitel
+webitel_pg_proxy_password: "{{ vault_webitel_pg_proxy_password | default(webitel_pg_password) }}"
 
 webitel_amqp_user: webitel
 webitel_amqp_password: "{{ vault_webitel_amqp_password | default('webitel') }}"
@@ -10,8 +11,16 @@ webitel_amqp_password: "{{ vault_webitel_amqp_password | default('webitel') }}"
 webitel_config_branch: >-
   v{{ (webitel_version | string).split('.')[0] }}.{{ '%02d' | format((webitel_version | string).split('.')[1] | int) }}
 webitel_config_base_url: "https://raw.githubusercontent.com/webitel/deployment/refs/heads/{{ webitel_config_branch }}"
+# Directory on the Ansible controller laid out like the repo root (nginx/, opensips/, rtpengine/,
+# freeswitch/). Non-empty: service configs are copied from it instead of webitel_config_base_url.
+webitel_config_src_dir: "" # noqa: var-naming[no-role-prefix]
 
 webitel_patroni_scope: webitel-postgres
+
+# APT mirror that needs a login (https only). Empty host: no mirror credentials.
+apt_mirror_host: "" # noqa: var-naming[no-role-prefix]
+apt_mirror_username: "" # noqa: var-naming[no-role-prefix]
+apt_mirror_password: "{{ vault_apt_mirror_password | default('') }}" # noqa: var-naming[no-role-prefix]
 
 grafana_db_name: grafana
 grafana_db_user: grafana
@@ -22,6 +31,10 @@ grafana_datasource_password: "{{ vault_grafana_datasource_password | default('we
 haproxy_pg_rw_port: 6432
 haproxy_pg_ro_port: 6433
 haproxy_amqp_port: 5673
+
+# Account the Webitel packages run under (User=/Group= in their units).
+webitel_service_user: webitel-svc # noqa: var-naming[no-role-prefix]
+webitel_service_group: webitel-svc # noqa: var-naming[no-role-prefix]
 
 # PKI CA/cert directory on target hosts, shared by consul/nomad/patroni/haproxy.
 pki_remote_dir: /etc/ssl/app
@@ -47,7 +60,6 @@ webitel_engine_grpc_port: 10008
 webitel_call_center_grpc_port: 10009
 webitel_flow_manager_esl_port: 10010
 webitel_flow_manager_grpc_port: 10011
-webitel_flow_manager_web_port: 10012
 webitel_storage_internal_port: 10013
 webitel_storage_public_port: 10014
 webitel_storage_grpc_port: 10015

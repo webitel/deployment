@@ -8,6 +8,7 @@
 - name: Preflight | Require SignalWire key on FreeSWITCH hosts
   ansible.builtin.assert:
     that:
-      - freeswitch_signalwire_key | default('') | length > 0
+      - freeswitch_signalwire_key | length > 0
     fail_msg: "Set vault_freeswitch_signalwire_key (SignalWire Personal Access Token)"
     quiet: true
+  when: "'signalwire.com' in freeswitch_apt_uri"

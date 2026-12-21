@@ -62,7 +62,6 @@ the same variables.
 | call_center | gRPC | `webitel_call_center_grpc_port` | 10009 |  |
 | flow_manager | ESL | `webitel_flow_manager_esl_port` | 10010 |  |
 | flow_manager | gRPC | `webitel_flow_manager_grpc_port` | 10011 |  |
-| flow_manager | web | `webitel_flow_manager_web_port` | 10012 |  |
 | storage | internal HTTP | `webitel_storage_internal_port` | 10013 |  |
 | storage | public HTTP | `webitel_storage_public_port` | 10014 | yes |
 | storage | gRPC | `webitel_storage_grpc_port` | 10015 |  |

@@ -60,19 +60,68 @@ echo "4 4     * * *   psql webitel < /usr/share/postgresql/${PG_VERSION}/webitel
 Provided by the `webitel-postgresql-migrations-${PG_VERSION}` package.
 
 ```shell
-sudo -u postgres createuser -P -s -e opensips
+sudo -u postgres createuser -P -e opensips
 sudo -u postgres psql -c "CREATE DATABASE webitel OWNER opensips;"
 sudo -u postgres psql webitel -f /usr/share/postgresql/${PG_VERSION}/webitel/webitel-db-schema.sql
 sudo -u postgres psql webitel -f /usr/share/postgresql/${PG_VERSION}/webitel/webitel-db-data.sql
 ```
 
+Transfer the schema objects to `opensips`, the database owner:
+```shell
+sudo -u postgres psql webitel -f /usr/share/postgresql/${PG_VERSION}/webitel/reassign-owner.sql
+```
+
+### OpenSIPS user
+
+`opensips_proxy` is the database user of OpenSIPS (`db_urls` in `opensips/opensips.cfg`). Create
+it and apply its grants after the schema objects are transferred:
+```shell
+sudo -u postgres psql webitel -f /usr/share/postgresql/${PG_VERSION}/webitel/opensips-proxy.sql
+```
+
+Set its password. Use only letters, digits and `.` `_` `~` `-`, so it can go into the
+`postgres://` URL as is:
+```shell
+sudo -u postgres psql -c "\password opensips_proxy"
+```
+
+When OpenSIPS runs on another host, allow it in `pg_hba.conf`:
+```
+host webitel opensips_proxy <opensips-ip>/32 scram-sha-256
+```
+
+### Upgrade
+
+Apply a release migration as `opensips`, so the new objects belong to it:
+```shell
+sudo -u postgres psql webitel -v ON_ERROR_STOP=1 -c "SET ROLE opensips" -f <migration>.sql
+sudo -u postgres psql webitel -f /usr/share/postgresql/${PG_VERSION}/webitel/reassign-owner.sql
+sudo -u postgres psql webitel -f /usr/share/postgresql/${PG_VERSION}/webitel/opensips-proxy.sql
+```
+
+The second command transfers any object that the migration still created as
+`postgres`. It prints the number of transferred objects and is safe to repeat.
+The third one restores the `opensips_proxy` grants on recreated objects.
+
+### Revoke superuser
+
+On installations where `opensips` was created with `-s`, transfer the objects first
+and then revoke the attribute:
+```shell
+sudo -u postgres psql webitel -f /usr/share/postgresql/${PG_VERSION}/webitel/reassign-owner.sql
+sudo -u postgres psql -c "ALTER ROLE opensips NOSUPERUSER NOCREATEDB NOCREATEROLE;"
+```
+
+Rollback: `ALTER ROLE opensips SUPERUSER;`.
+
 ## Addons
 
 ### Streaming replication
 
-- Create a replication user on primary (change `password` with your value):
-    ```sql
-    CREATE ROLE wbtrepl WITH REPLICATION PASSWORD 'password' LOGIN;
+- Create a replication user on primary and enter its password at the prompt:
+    ```shell
+    sudo -u postgres psql -c "CREATE ROLE wbtrepl WITH REPLICATION LOGIN;"
+    sudo -u postgres psql -c "\password wbtrepl"
     ```
   
 - Checkout to standby node and start streaming replication (where `127.0.0.1` - is your primary host).

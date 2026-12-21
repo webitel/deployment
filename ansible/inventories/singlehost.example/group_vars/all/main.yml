@@ -2,14 +2,23 @@
 # See README > Deployment profiles.
 topology_profile: singlehost
 
-webitel_version: "26.06"
-# webitel_config_branch: v26.06            # github.com/webitel/deployment branch with service configs
+webitel_version: "26.10"
+# webitel_config_branch: v26.10            # github.com/webitel/deployment branch with service configs
+# webitel_config_src_dir: "{{ inventory_dir }}/../../configs"  # take service configs from here instead
 # webitel_packages_state: latest           # latest | present
 
 # HTTP proxy for Ansible tasks (apt, downloads); not written to the hosts.
 # http_proxy: "http://proxy.example.com:3128"
 # https_proxy: "http://proxy.example.com:3128"   # defaults to http_proxy
 # proxy_no_proxy_extra: []                         # added to the computed no_proxy
+
+# APT mirror (Nexus, Artifactory) instead of the upstream repositories; see README > APT mirrors.
+# webitel_repo_uri: "https://nexus.example.com/repository/apt-webitel"
+# webitel_repo_key_url: "https://nexus.example.com/repository/keys/webitel.asc"  # default: bundled Webitel key
+# consul_apt_uri: "https://nexus.example.com/repository/apt-hashicorp"          # same for the other *_apt_uri
+# consul_apt_key_url: "https://nexus.example.com/repository/keys/hashicorp.gpg"
+# apt_mirror_host: nexus.example.com        # mirror login: also vault_apt_mirror_password
+# apt_mirror_username: deploy
 
 locales_gen:
   - en_US.UTF-8
@@ -34,11 +43,10 @@ rtpengine_mode: global                      # global | local
 nginx_site_name: webitel.example.com
 # nginx_tls_mode: self_signed               # self_signed | letsencrypt | provided
 # nginx_mail_address: admin@example.com     # letsencrypt only
-# nginx_tls_cert: /path/on/controller/site.crt   # provided only (leaf or fullchain)
-# nginx_tls_chain: [/path/on/controller/ca.crt]  # provided only, optional
-# nginx_tls_key: /path/on/controller/site.key    # provided only
+# nginx_tls_cert_file: /path/on/controller/site.crt   # provided only (leaf or fullchain)
+# nginx_tls_chain: [/path/on/controller/ca.crt]       # provided only, optional
+# nginx_tls_key_file: /path/on/controller/site.key    # provided only
 # webitel_public_url: "https://cc.example.com"   # default: derived from nginx
-# webitel_srvinfo_validate_certs: false
 
 # grafana_basic_dashboards: true
 
@@ -61,7 +69,6 @@ nginx_site_name: webitel.example.com
 # webitel_call_center_grpc_port: 10009
 # webitel_flow_manager_esl_port: 10010
 # webitel_flow_manager_grpc_port: 10011
-# webitel_flow_manager_web_port: 10012
 # webitel_storage_internal_port: 10013
 # webitel_storage_public_port: 10014
 # webitel_storage_grpc_port: 10015

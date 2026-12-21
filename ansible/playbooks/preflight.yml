@@ -47,8 +47,9 @@
       ansible.builtin.assert:
         that:
           - not (webitel_pg_password | default(vault_webitel_pg_password | default('webitel'))).startswith('CHANGE_ME')
+          - not (webitel_pg_proxy_password | default(vault_webitel_pg_proxy_password | default(''))).startswith('CHANGE_ME')
           - not (webitel_amqp_password | default(vault_webitel_amqp_password | default('webitel'))).startswith('CHANGE_ME')
-        fail_msg: "Set vault_webitel_pg_password and vault_webitel_amqp_password"
+        fail_msg: "Set vault_webitel_pg_password, vault_webitel_pg_proxy_password and vault_webitel_amqp_password"
         quiet: true
       run_once: true
 
@@ -56,8 +57,9 @@
       ansible.builtin.assert:
         that:
           - (webitel_pg_password | default(vault_webitel_pg_password | default('webitel'))) != 'webitel'
+          - (webitel_pg_proxy_password | default(vault_webitel_pg_proxy_password | default(''))) != 'webitel'
           - (webitel_amqp_password | default(vault_webitel_amqp_password | default('webitel'))) != 'webitel'
-        fail_msg: "Set vault_webitel_pg_password and vault_webitel_amqp_password"
+        fail_msg: "Set vault_webitel_pg_password, vault_webitel_pg_proxy_password and vault_webitel_amqp_password"
         quiet: true
       run_once: true
       when: groups['all'] | length > 1
@@ -95,16 +97,21 @@
         that:
           - webitel_pg_user | default('') | select('in', _forbidden_user) | list | length == 0
           - (webitel_pg_password | default(vault_webitel_pg_password | default('webitel'))) | select('in', _forbidden_pass) | list | length == 0
+          - _proxy_password is match('^[A-Za-z0-9._~-]+$')
           - webitel_amqp_user | default('') | select('in', _forbidden_user) | list | length == 0
           - (webitel_amqp_password | default(vault_webitel_amqp_password | default('webitel'))) | select('in', _forbidden_pass) | list | length == 0
         fail_msg: >-
           Credentials contain characters that break opensips.cfg/URL rewrite.
           Login (webitel_pg_user / webitel_amqp_user): no @ : " or space.
           Password (webitel_pg_password / webitel_amqp_password): no @ " / ? # % \ or space.
+          webitel_pg_proxy_password (default: webitel_pg_password): only letters, digits and . _ ~ -
         quiet: true
       vars:
         _forbidden_user: '@:" '
         _forbidden_pass: '@" /?#%\'
+        _proxy_password: >-
+          {{ webitel_pg_proxy_password | default(vault_webitel_pg_proxy_password
+             | default(webitel_pg_password | default(vault_webitel_pg_password | default('webitel')))) }}
       run_once: true
 
     - name: Preflight | Every host must have a default IPv4 address
@@ -195,6 +202,14 @@
         apply:
           tags: [always]
       when: "'grafana' in group_names"
+
+    - name: Preflight | webitel_storage_key
+      ansible.builtin.include_role:
+        name: webitel_storage_key
+        tasks_from: preflight
+        apply:
+          tags: [always]
+      when: group_names | intersect(['webitel_storage', 'webitel_engine', 'webitel_flow_manager']) | length > 0
 
     - name: Preflight | consul
       ansible.builtin.include_role:

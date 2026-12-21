@@ -21,7 +21,23 @@
     group: freeswitch
     mode: "0640"
   loop: "{{ freeswitch_config_files }}"
-  when: not _freeswitch_downloaded.stat.exists
+  when:
+    - not _freeswitch_downloaded.stat.exists
+    - webitel_config_src_dir | length == 0
+  notify: restart freeswitch
+
+- name: Copy FreeSWITCH configs from webitel_config_src_dir (first run only)
+  ansible.builtin.copy:
+    src: "{{ freeswitch_config_src_dir }}/{{ item }}"
+    dest: "/etc/freeswitch/{{ item }}"
+    owner: freeswitch
+    group: freeswitch
+    mode: "0640"
+  loop: "{{ freeswitch_config_files }}"
+  diff: false
+  when:
+    - not _freeswitch_downloaded.stat.exists
+    - webitel_config_src_dir | length > 0
   notify: restart freeswitch
 
 - name: Mark FreeSWITCH configs as downloaded
@@ -49,6 +65,7 @@
     - { key: rtp-end-port, value: "{{ freeswitch_rtp_port_max }}" }
   loop_control:
     label: "{{ item.key }}"
+  diff: false
   notify: restart freeswitch
 
 - name: Set outbound SIP proxy address in vars.xml
@@ -78,6 +95,8 @@
     - { key: port, value: "{{ webitel_amqp_port }}" }
   loop_control:
     label: "{{ item.key }}"
+  no_log: "{{ item.key == 'password' }}"
+  diff: false
   notify: restart freeswitch
 
 - name: Set Consul URL in vars.xml
@@ -135,8 +154,8 @@
         _freeswitch_dispatcher_rows: >-
           {{ _freeswitch_dispatcher_rows | default([]) + [{
                'setid': hostvars[item].freeswitch_dispatcher_setid | default(freeswitch_dispatcher_setid) | int,
-               'destination': 'sip:' ~ hostvars[item].ansible_default_ipv4.address ~ ':5080',
-               'description': hostvars[item].ansible_hostname,
+               'destination': 'sip:' ~ hostvars[item].ansible_facts.default_ipv4.address ~ ':5080',
+               'description': hostvars[item].ansible_facts.hostname,
              }] }}
       loop: "{{ groups['freeswitch'] | default([]) }}"
 

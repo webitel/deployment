@@ -2,8 +2,8 @@
 - name: Add /etc/hosts entries for rabbitmq peers
   ansible.builtin.lineinfile:
     path: /etc/hosts
-    regexp: "\\s{{ hostvars[item].ansible_hostname }}$"
-    line: "{{ hostvars[item].ansible_default_ipv4.address | default(hostvars[item].ansible_host) }} {{ hostvars[item].ansible_hostname }}"
+    regexp: "\\s{{ hostvars[item].ansible_facts.hostname }}$"
+    line: "{{ hostvars[item].ansible_facts.default_ipv4.address | default(hostvars[item].ansible_host) }} {{ hostvars[item].ansible_facts.hostname }}"
     state: present
   loop: "{{ rabbitmq_cluster_hosts }}"
 
@@ -15,7 +15,7 @@
     mode: "0644"
     content: |
       # Ansible managed - do not edit
-      RABBITMQ_NODENAME=rabbit@{{ ansible_hostname }}
+      RABBITMQ_NODENAME=rabbit@{{ ansible_facts.hostname }}
       RABBITMQ_USE_LONGNAME=false
   notify: restart rabbitmq
 
@@ -28,6 +28,7 @@
     mode: "0400"
   check_mode: true
   no_log: true
+  diff: false
   register: _rabbitmq_cookie_check
 
 - name: Stop rabbitmq before changing the erlang cookie or resetting the node
@@ -50,4 +51,5 @@
     group: rabbitmq
     mode: "0400"
   no_log: true
+  diff: false
   notify: restart rabbitmq

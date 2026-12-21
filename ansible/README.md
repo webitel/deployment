@@ -10,7 +10,8 @@
 - **Target OS:** Debian 12 (bookworm) or Debian 13 (trixie), amd64 or arm64
   - Hosts running `postgres`, `patroni` or `freeswitch` **must** be amd64
 - **Access:** SSH key or password, sudo/become rights on target hosts
-- **Credentials:** Webitel S3 APT repository keys (access + secret), SignalWire Personal Access Token for FreeSWITCH
+- **Credentials:** Webitel S3 APT repository keys (access + secret), SignalWire Personal Access Token for FreeSWITCH.
+  Neither is needed when these repositories come from a mirror (see "APT mirrors").
 - **Internet access:** direct, or through an HTTP proxy — set `http_proxy` / `https_proxy` in
   `group_vars/all/main.yml`. Ansible tasks use it during the run (apt, GPG keys, config
   downloads); it is not written to the hosts. `no_proxy` is computed from localhost,
@@ -48,7 +49,7 @@ ansible-playbook -i inventories/production site.yml --ask-vault-pass
 | Variable | Where | When |
 |---|---|---|
 | `topology_profile` | `group_vars/all/main.yml` | always |
-| `webitel_version` | `group_vars/all/main.yml` | always, `MAJOR.MINOR` (e.g. `26.06`) |
+| `webitel_version` | `group_vars/all/main.yml` | always, `MAJOR.MINOR` (e.g. `26.10`) |
 | `nginx_site_name` | `group_vars/all/main.yml` | always |
 | `vault_*` keys | `group_vars/all/vault.yml` | always, see "Secrets and vault" |
 | `services` | each host in the inventory file | always |
@@ -182,10 +183,12 @@ vault_webitel_repo_s3_secret_key: "..."
 vault_freeswitch_signalwire_key: "pat_..."
 vault_webitel_cookie_seed: "<random>"               # openssl rand -hex 32
 vault_webitel_pg_password: "<random>"               # PostgreSQL app user
+vault_webitel_pg_proxy_password: "<random>"         # OpenSIPS DB user; letters, digits, . _ ~ -
 vault_webitel_amqp_password: "<random>"             # RabbitMQ user
 vault_grafana_admin_password: "<random>"
 vault_grafana_db_password: "<random>"               # Grafana backend DB user
 vault_grafana_datasource_password: "<random>"       # Grafana SELECT-only datasource user
+vault_grafana_secret_key: "<random>"                # openssl rand -hex 32
 # multihost, failover, warm-standby-2dc:
 vault_consul_encrypt_key: "<16-byte base64>"        # consul keygen
 # failover, warm-standby-2dc:
@@ -207,11 +210,63 @@ ansible-playbook -i inventories/production site.yml --ask-vault-pass
 ansible-playbook -i inventories/production site.yml --vault-password-file ~/.vault_pass
 ```
 
+## Encryption
+
+Secrets in the database are stored encrypted. engine, flow_manager, storage, core and messages
+read two keys from `/var/lib/webitel/crypto` on their hosts: `.cipher` encrypts values,
+`.search` builds the search tokens. The `webitel_crypto` role generates them on the first run
+(`webitel-cryptoctl keygen`), keeps a copy in `inventories/<name>/crypto/` on the controller
+and puts it on every host before the services start.
+
+- Without the local copy the role takes the keys from a host that has them. A host key that
+  differs from the local copy stops the run.
+
 ## Packages
 
 Webitel packages come from the `<webitel_version>-releases` component of the Webitel APT
 repository. `webitel_packages_state: latest` (default) installs the newest build of that
 release on every run; `present` keeps the installed builds.
+
+## APT mirrors
+
+Every APT repository the roles add is a variable whose default is the upstream URL. Point
+them at a mirror (Nexus, Artifactory, aptly) in `group_vars/all/main.yml`:
+
+| Variable | Default | Role |
+|---|---|---|
+| `webitel_repo_uri` | `s3://webitel-apt-repo` | base |
+| `webitel_repo_key_url` | empty: the key bundled with the role | base |
+| `consul_apt_uri`, `consul_apt_key_url` | `https://apt.releases.hashicorp.com`, `<uri>/gpg` | consul |
+| `nomad_apt_uri`, `nomad_apt_key_url` | `https://apt.releases.hashicorp.com`, `<uri>/gpg` | nomad |
+| `rabbitmq_apt_key_url` | keys.openpgp.org, Team RabbitMQ key | rabbitmq |
+| `rabbitmq_server_apt_uris`, `rabbitmq_erlang_apt_uris` | `deb1`/`deb2.rabbitmq.com` | rabbitmq |
+| `rabbitmq_launchpad_apt_uri`, `rabbitmq_launchpad_apt_key_url` | Launchpad PPA (Erlang, bookworm arm64) | rabbitmq |
+| `postgres_common_pgdg_apt_uri`, `postgres_common_pgdg_apt_key_url` | `apt.postgresql.org` | postgres, patroni |
+| `postgres_common_timescale_apt_uri`, `postgres_common_timescale_apt_key_url` | packagecloud.io | postgres, patroni |
+| `haproxy_apt_uri`, `haproxy_apt_key_url` | `haproxy.debian.net` | haproxy |
+| `opensips_apt_uri`, `opensips_apt_key_url` | `https://apt.opensips.org`, `<uri>/pubkey.gpg` | opensips |
+| `rtpengine_apt_uri`, `rtpengine_keyring_deb_url` | `deb.sipwise.com/spce/<release>`, `ngcp-keyring-latest.deb` | rtpengine |
+| `freeswitch_apt_uri`, `freeswitch_apt_key_url` | SignalWire `debian-release`, `<uri>/signalwire-freeswitch-repo.gpg` | freeswitch |
+| `grafana_apt_uri`, `grafana_apt_key_url` | `https://apt.grafana.com`, `<uri>/gpg.key` | grafana |
+| `nginx_apt_uri`, `nginx_apt_key_url` | `https://nginx.org/packages/debian`, `https://nginx.org/keys/nginx_signing.key` | nginx |
+
+Suites and components stay as upstream publishes them, so a mirror must keep the upstream
+layout below its URI.
+
+- `webitel_repo_uri` with `http(s)://` adds the repository without `apt-transport-s3`;
+  the `vault_webitel_repo_s3_*` keys are then not required.
+- The SignalWire token is sent only while `freeswitch_apt_uri` points at
+  `freeswitch.signalwire.com`; with a mirror `vault_freeswitch_signalwire_key` is not required.
+- Redis and the base packages come from the Debian repositories configured on the host.
+  With an empty `nginx_apt_uri` NGINX comes from there too.
+- An NGINX installed from Debian is kept until `apt full-upgrade` replaces it with the
+  nginx.org package; the configs stay in place.
+
+When the mirror needs a login, set `apt_mirror_host` (host name only, e.g.
+`nexus.example.com`), `apt_mirror_username` and `vault_apt_mirror_password`. The base role
+writes them to `/etc/apt/auth.conf.d/mirror.conf`, and every key download whose URL is on
+that host sends them as basic auth; URLs on other hosts never get them. APT uses
+`auth.conf.d` for `https` only, so the mirror must be served over `https`.
 
 ## Service configs
 
@@ -222,13 +277,29 @@ The NGINX, OpenSIPS, rtpengine and FreeSWITCH configs are downloaded from
 https://raw.githubusercontent.com/webitel/deployment/refs/heads/{{ webitel_config_branch }}
 ```
 
-`webitel_config_branch` defaults to `v<YY>.<MM>` of `webitel_version` (`26.06` → `v26.06`).
+`webitel_config_branch` defaults to `v<YY>.<MM>` of `webitel_version` (`26.10` → `v26.10`).
 Set it in `group_vars/all/main.yml` to use another branch.
 
 Each config is downloaded while the marker `/etc/<service>/.bootstrap` is absent
 (`/etc/nginx`, `/etc/opensips`, `/etc/rtpengine`, `/etc/freeswitch`). On every run the
 roles then set addresses, ports and credentials in the downloaded files. To download a
 config again, delete its marker and re-run the playbook.
+
+To take the configs from the Ansible controller instead, set `webitel_config_src_dir` to a
+directory laid out like this repository's root:
+
+```
+<webitel_config_src_dir>/
+  nginx/nginx.conf
+  nginx/default
+  opensips/opensips.cfg
+  rtpengine/rtpengine.conf
+  freeswitch/{mime.types,configuration.xml,freeswitch.xml,vars.xml}
+```
+
+Use an absolute path or one based on `inventory_dir`, for example
+`"{{ inventory_dir }}/../../configs"`. The configs are copied under the same
+`.bootstrap` rule and patched the same way as downloaded ones.
 
 ## Network access
 
@@ -237,11 +308,8 @@ the rtpengine ng port (`rtpengine_ng_port`, 60000/udp) with your firewall.
 
 ## After the run
 
-The last play prints the server identifier from `<webitel_public_url>/api/srvinfo`. Copy it
-and create a license request on the Support Portal.
-
-The request checks the TLS certificate only when `nginx_tls_mode` is `letsencrypt`; set
-`webitel_srvinfo_validate_certs` to override.
+The last play prints the server identifier (`webitel pgphost` on the first `webitel_core`
+host). Copy it and create a license request on the Support Portal.
 
 ## Verification commands
 
@@ -300,7 +368,7 @@ The infrastructure roles below have per-phase tags:
 Webitel services are tagged differently: one tag per service
 (`webitel_core`, `webitel_engine`, `webitel_call_center`, `webitel_flow_manager`,
 `webitel_storage`, `webitel_messages`, `webitel_logger`, `webitel_cases`,
-`webitel_media_exporter`, `webitel_storage_key`) selects *which* services run,
+`webitel_media_exporter`, `webitel_storage_key`, `webitel_crypto`) selects *which* services run,
 and the shared `install` / `configure` tags select *which phase*. Combine them.
 `webitel_verify` checks that the Webitel units are running.
 

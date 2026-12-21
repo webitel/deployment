@@ -1,4 +1,4 @@
-# Webitel v26.06
+# Webitel v26.10
 
 This repository provides infrastructure assets to deploy a Webitel-based real-time communications stack. 
 It supports two installation approaches:

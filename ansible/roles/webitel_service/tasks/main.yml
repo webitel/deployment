@@ -9,31 +9,8 @@
     webitel_service_units: "{{ webitel_services['webitel_' + webitel_service_name].units }}"
   tags: [always]
 
-- name: Ensure service group exists
-  ansible.builtin.group:
-    name: "{{ webitel_service_group }}"
-    system: true
-  tags: [install]
-
-- name: Ensure service user exists
-  ansible.builtin.user:
-    name: "{{ webitel_service_user }}"
-    group: "{{ webitel_service_group }}"
-    system: true
-    home: "{{ webitel_service_home }}"
-    create_home: false
-    shell: /usr/sbin/nologin
-    comment: Webitel service user
-  tags: [install]
-
-- name: Ensure service user owns its home
-  ansible.builtin.file:
-    path: "{{ webitel_service_home }}"
-    state: directory
-    owner: "{{ webitel_service_user }}"
-    group: "{{ webitel_service_group }}"
-    mode: "0755"
-  tags: [install]
+- name: Service account
+  ansible.builtin.import_tasks: account.yml
 
 - name: Install package
   ansible.builtin.apt:
