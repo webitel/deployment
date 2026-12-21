@@ -150,47 +150,47 @@
     webitel_consul_address: >-
       {{ external_consul_host if external_consul_host is defined
          else ('127.0.0.1' if (ha_mode or single_node)
-               else hostvars[groups['consul_server'][0]].ansible_default_ipv4.address) }}
+               else hostvars[groups['consul_server'][0]].ansible_facts.default_ipv4.address) }}
     webitel_pg_host: >-
       {{ external_pg_host if external_pg_host is defined
          else ('127.0.0.1' if inventory_hostname in (groups['haproxy'] | default([]))
-               else (hostvars[(_topology_haproxy_dc_hosts or groups['haproxy'])[0]].ansible_default_ipv4.address
+               else (hostvars[(_topology_haproxy_dc_hosts or groups['haproxy'])[0]].ansible_facts.default_ipv4.address
                      if webitel_pg_haproxy
                      else (('primary.' + webitel_patroni_scope + '.service.consul') if ha_mode
                            else ('127.0.0.1' if single_node
-                                 else hostvars[groups['postgres'][0]].ansible_default_ipv4.address)))) }}
+                                 else hostvars[groups['postgres'][0]].ansible_facts.default_ipv4.address)))) }}
     webitel_pg_port: >-
       {{ external_pg_port if external_pg_port is defined
          else (haproxy_pg_rw_port if webitel_pg_haproxy else 5432) }}
     webitel_amqp_host: >-
       {{ external_amqp_host if external_amqp_host is defined
          else ('127.0.0.1' if (webitel_amqp_haproxy and inventory_hostname in (groups['haproxy'] | default([])))
-               else (hostvars[(_topology_haproxy_dc_hosts or groups['haproxy'])[0]].ansible_default_ipv4.address
+               else (hostvars[(_topology_haproxy_dc_hosts or groups['haproxy'])[0]].ansible_facts.default_ipv4.address
                      if webitel_amqp_haproxy
                      else ((webitel_rabbitmq_consul_service ~ '.service.consul') if ha_mode
                            else ('127.0.0.1' if single_node
-                                 else hostvars[groups['rabbitmq'][0]].ansible_default_ipv4.address)))) }}
+                                 else hostvars[groups['rabbitmq'][0]].ansible_facts.default_ipv4.address)))) }}
     webitel_amqp_port: >-
       {{ external_amqp_port if external_amqp_port is defined
          else (haproxy_amqp_port if webitel_amqp_haproxy else 5672) }}
     webitel_opensips_host: >-
       {{ external_opensips_host if external_opensips_host is defined
          else ('127.0.0.1' if single_node
-               else hostvars[(_topology_opensips_dc_hosts or groups['opensips'])[0]].ansible_default_ipv4.address) }}
+               else hostvars[(_topology_opensips_dc_hosts or groups['opensips'])[0]].ansible_facts.default_ipv4.address) }}
     webitel_flow_manager_host: >-
       {{ external_flow_manager_host if external_flow_manager_host is defined
          else ('127.0.0.1' if single_node
-               else hostvars[(_topology_flow_manager_dc_hosts or groups['webitel_flow_manager'])[0]].ansible_default_ipv4.address) }}
+               else hostvars[(_topology_flow_manager_dc_hosts or groups['webitel_flow_manager'])[0]].ansible_facts.default_ipv4.address) }}
     webitel_storage_host: >-
       {{ external_storage_host if external_storage_host is defined
          else ('127.0.0.1' if single_node
-               else hostvars[(_topology_storage_dc_hosts or groups['webitel_storage'])[0]].ansible_default_ipv4.address) }}
+               else hostvars[(_topology_storage_dc_hosts or groups['webitel_storage'])[0]].ansible_facts.default_ipv4.address) }}
 
 - name: Resolve cluster-global RW endpoint (active primary)
   ansible.builtin.set_fact:
     webitel_pg_primary_host: >-
       {{ external_pg_host if external_pg_host is defined
-         else (hostvars[_topology_haproxy_primary_dc_hosts[0]].ansible_default_ipv4.address
+         else (hostvars[_topology_haproxy_primary_dc_hosts[0]].ansible_facts.default_ipv4.address
                if ((patroni_is_standby_dc | bool) and (_topology_haproxy_primary_dc_hosts | length > 0))
                else webitel_pg_host) }}
     webitel_pg_primary_port: >-
@@ -213,7 +213,7 @@
               + '/' + webitel_pg_db }}
     webitel_public_url_default: >-
       {{ ('https://' + nginx_site_name) if nginx_tls_mode | default('self_signed') in ['letsencrypt', 'provided']
-         else 'https://' + (hostvars[groups['nginx'][0]].ansible_default_ipv4.address
+         else 'https://' + (hostvars[groups['nginx'][0]].ansible_facts.default_ipv4.address
                            if (groups['nginx'] | default([])) | length > 0
                            else 'localhost') }}
 
@@ -249,8 +249,8 @@
     _proxy_no_proxy: >-
       {{ (['localhost', '127.0.0.1', '::1', '.consul']
           + (groups['all'] | default([]) | map('extract', hostvars)
-             | selectattr('ansible_default_ipv4.address', 'defined')
-             | map(attribute='ansible_default_ipv4.address') | list)
+             | selectattr('ansible_facts.default_ipv4.address', 'defined')
+             | map(attribute='ansible_facts.default_ipv4.address') | list)
           + (proxy_no_proxy_extra | default([])))
          | unique | join(',') }}
 
