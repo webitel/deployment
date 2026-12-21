@@ -54,6 +54,7 @@
     group: root
     mode: "0640"
   no_log: true
+  diff: false
   when: nginx_tls_mode == 'provided'
   notify: restart nginx
 

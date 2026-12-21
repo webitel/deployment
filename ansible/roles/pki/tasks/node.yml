@@ -79,6 +79,7 @@
     - { src: "peer-{{ inventory_hostname }}-key.pem", dest: "peer-{{ inventory_hostname }}-key.pem", mode: "0640" }
   loop_control:
     label: "{{ item.dest }}"
+  diff: false
 
 - name: Install CA into system trust store
   ansible.builtin.copy:
