@@ -304,7 +304,8 @@ Use an absolute path or one based on `inventory_dir`, for example
 ## Network access
 
 The playbook does not manage a firewall. Restrict the OpenSIPS MI port (8000/tcp) and
-the rtpengine ng port (`rtpengine_ng_port`, 60000/udp) with your firewall.
+the rtpengine ng port (`rtpengine_ng_port`, 60000/udp) with your firewall. Allow the Nomad
+RPC and Serf ports (4647/tcp, 4648/tcp and udp) only between the Nomad nodes.
 
 ## After the run
 

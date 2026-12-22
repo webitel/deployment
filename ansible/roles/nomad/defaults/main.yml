@@ -12,6 +12,9 @@ nomad_server_hosts: >-
      or groups['nomad_server'] | default([]) }}
 # Single address.
 nomad_bind_address: "0.0.0.0"
+# HTTP API and UI. Space-separated list, must include 127.0.0.1.
+nomad_http_address: "127.0.0.1"
+nomad_http_advertise_address: "{{ ansible_facts.default_ipv4.address }}"
 nomad_consul_address: "127.0.0.1:8500"
 nomad_data_dir: /opt/nomad/data
 nomad_plugin_dir: /opt/nomad/plugins
