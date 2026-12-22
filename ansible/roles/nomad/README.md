@@ -44,12 +44,18 @@ datacenter. For every service in the catalog (`roles/topology/vars/services.yml`
 - The `plugin "nomad-driver-systemd"` block in `nomad.hcl.j2` is rendered only for clients. It limits the driver to `nomad_systemd_driver_allowed_units`: every unit of a catalog service with a `nomad` entry.
 - Every client advertises `meta.services` = the host's `services`, comma-separated.
 - The HTTP API and UI (4646/tcp) listen on `nomad_http_address` (`127.0.0.1`). To open the UI from a workstation, use an SSH tunnel: `ssh -L 4646:127.0.0.1:4646 <nomad server>`.
+- With TLS, the HTTP API requires a client certificate signed by the cluster CA.
 - TLS is enabled when `consul_pki_enabled` is true. It defaults to true when the inventory has `patroni`. The `pki` role (`playbooks/pki.yml`) runs before this role in `site.yml`.
 - Under `stretch`, Nomad registers in Consul as `nomad-<datacenter>` (servers) and `nomad-client-<datacenter>` (clients). Other profiles use the Nomad defaults `nomad` and `nomad-client`.
 
 ## Verification
 
-With TLS enabled, set `NOMAD_ADDR=https://127.0.0.1:4646 NOMAD_CACERT=/etc/ssl/app/ca.pem` first.
+With TLS enabled, run as root and set first (`<host>` is the inventory hostname):
+
+```bash
+export NOMAD_ADDR=https://127.0.0.1:4646 NOMAD_CACERT=/etc/ssl/app/ca.pem
+export NOMAD_CLIENT_CERT=/etc/ssl/app/<host>.pem NOMAD_CLIENT_KEY=/etc/ssl/app/<host>-key.pem
+```
 
 ```bash
 nomad server members          # expect server nodes alive
