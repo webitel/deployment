@@ -6,6 +6,13 @@ name       = "{{ ansible_facts.hostname }}"
 datacenter = "{{ nomad_datacenter }}"
 region     = "{{ nomad_region }}"
 
+addresses {
+  http = "{{ nomad_http_address }}"
+}
+advertise {
+  http = "{{ nomad_http_advertise_address }}"
+}
+
 {% if nomad_is_client | bool %}
 plugin_dir = "{{ nomad_plugin_dir }}"
 {% endif %}
