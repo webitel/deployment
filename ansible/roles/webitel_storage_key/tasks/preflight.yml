@@ -1,0 +1,16 @@
+---
+- name: Storage key holds PEM, not a path
+  ansible.builtin.assert:
+    that:
+      - (webitel_storage_key | length == 0) or ('-----BEGIN ' in webitel_storage_key)
+    fail_msg: >-
+      webitel_storage_key takes the key as PEM; leave it empty to generate the key
+      on the controller under webitel_storage_key_file
+    quiet: true
+
+- name: Storage key local path variable is renamed
+  ansible.builtin.assert:
+    that:
+      - webitel_storage_key_local_path is not defined
+    fail_msg: "webitel_storage_key_local_path is renamed to webitel_storage_key_file"
+    quiet: true
