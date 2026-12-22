@@ -70,20 +70,22 @@
 
             <extension name="from-site" continue="true">
                 <condition field="${destination_number}" expression="^call-from-web$">
-                    <action application="set"
-                        data="transfer_to_schema_id=${sip_h_X-Webitel-Schema-Id}" />
                     <action application="set" data="wbt_web_call=true" />
                     <action application="set"
                         data="effective_caller_id_number=$${outbound_caller_id}" />
+                </condition>
+                <condition field="${sip_h_X-Webitel-Schema-Id}" expression="^(\d+)$">
+                    <action application="set" data="transfer_to_schema_id=$1" />
                 </condition>
             </extension>
 
             <extension name="from-portal" continue="true">
                 <condition field="${destination_number}" expression="^service$">
-                    <action application="set"
-                        data="transfer_to_schema_id=${sip_h_X-Webitel-Schema-Id}" />
                     <action application="set" data="wbt_web_call=true" />
                     <action application="set" data="record_concat_video=true" />
+                </condition>
+                <condition field="${sip_h_X-Webitel-Schema-Id}" expression="^(\d+)$">
+                    <action application="set" data="transfer_to_schema_id=$1" />
                 </condition>
             </extension>
 
