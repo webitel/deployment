@@ -6,6 +6,13 @@ name       = "{{ ansible_facts.hostname }}"
 datacenter = "{{ nomad_datacenter }}"
 region     = "{{ nomad_region }}"
 
+addresses {
+  http = "{{ nomad_http_address }}"
+}
+advertise {
+  http = "{{ nomad_http_advertise_address }}"
+}
+
 {% if nomad_is_client | bool %}
 plugin_dir = "{{ nomad_plugin_dir }}"
 {% endif %}
@@ -23,6 +30,9 @@ client {
 {% for k, v in nomad_node_meta.items() %}
     "{{ k }}" = "{{ v }}"
 {% endfor %}
+  }
+  options {
+    "driver.allowlist" = "{{ nomad_driver_allowlist | join(',') }}"
   }
 }
 plugin "nomad-driver-systemd" {
@@ -49,6 +59,7 @@ tls {
   cert_file = "{{ nomad_cert_file }}"
   key_file  = "{{ nomad_key_file }}"
   verify_server_hostname = false
+  verify_https_client    = true
 }
 {% endif %}
 
