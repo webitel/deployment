@@ -337,7 +337,9 @@ patronictl -c /etc/patroni/config.yml list
 Inventories with Nomad, on a Nomad server. With TLS (`consul_pki_enabled`, on with Patroni):
 
 ```bash
+# As root; <host> is the inventory hostname
 export NOMAD_ADDR=https://127.0.0.1:4646 NOMAD_CACERT=/etc/ssl/app/ca.pem
+export NOMAD_CLIENT_CERT=/etc/ssl/app/<host>.pem NOMAD_CLIENT_KEY=/etc/ssl/app/<host>-key.pem
 
 # Nomad servers
 nomad server members
