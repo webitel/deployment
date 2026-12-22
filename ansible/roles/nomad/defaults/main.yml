@@ -20,6 +20,8 @@ nomad_data_dir: /opt/nomad/data
 nomad_plugin_dir: /opt/nomad/plugins
 nomad_node_meta:
   services: "{{ services | default([]) | join(',') }}"
+# Task drivers enabled on clients.
+nomad_driver_allowlist: [systemd]
 # Units the systemd task driver may manage (Go regexps, unanchored).
 nomad_systemd_driver_allowed_units: >-
   {{ webitel_services | dict2items

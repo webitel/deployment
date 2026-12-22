@@ -45,6 +45,7 @@ datacenter. For every service in the catalog (`roles/topology/vars/services.yml`
 - Every client advertises `meta.services` = the host's `services`, comma-separated.
 - The HTTP API and UI (4646/tcp) listen on `nomad_http_address` (`127.0.0.1`). To open the UI from a workstation, use an SSH tunnel: `ssh -L 4646:127.0.0.1:4646 <nomad server>`.
 - With TLS, the HTTP API requires a client certificate signed by the cluster CA.
+- Clients enable only the task drivers in `nomad_driver_allowlist` (`systemd`).
 - TLS is enabled when `consul_pki_enabled` is true. It defaults to true when the inventory has `patroni`. The `pki` role (`playbooks/pki.yml`) runs before this role in `site.yml`.
 - Under `stretch`, Nomad registers in Consul as `nomad-<datacenter>` (servers) and `nomad-client-<datacenter>` (clients). Other profiles use the Nomad defaults `nomad` and `nomad-client`.
 

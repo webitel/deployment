@@ -31,6 +31,9 @@ client {
     "{{ k }}" = "{{ v }}"
 {% endfor %}
   }
+  options {
+    "driver.allowlist" = "{{ nomad_driver_allowlist | join(',') }}"
+  }
 }
 plugin "nomad-driver-systemd" {
   config {
