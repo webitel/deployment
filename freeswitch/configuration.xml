@@ -6,7 +6,6 @@
 			<load module="mod_event_socket" />
 			<load module="mod_amd" />
 			<load module="mod_sofia" />
-			<load module="mod_loopback" />
 			<load module="mod_logfile" />
 			<load module="mod_commands" />
 			<load module="mod_db" />
@@ -15,7 +14,6 @@
 			<load module="mod_hash" />
 			<load module="mod_dialplan_xml" />
 			<load module="mod_spandsp" />
-			<load module="mod_imagick" />
 			<load module="mod_png" />
 			<load module="mod_av" />
 			<!-- load module="mod_opus"/-->
@@ -25,13 +23,11 @@
 			<load module="mod_shout" />
 			<load module="mod_local_stream" />
 			<load module="mod_tone_stream" />
-			<load module="mod_lua" />
 			<load module="mod_say_ru" />
 			<load module="mod_say_en" />
 			<load module="mod_conference" />
 			<load module="mod_valet_parking" />
 			<load module="mod_http_cache" />
-			<load module="mod_spy" />
 			<load module="mod_grpc" />
 			<load module="mod_google_transcribe" />
 
@@ -1048,11 +1044,6 @@
 			<param name="chime-freq" value="20" />
 			<param name="chime-max" value="15" />
 		</directory>
-	</configuration>
-
-	<configuration name="lua.conf" description="LUA Configuration">
-		<settings>
-		</settings>
 	</configuration>
 
 	<configuration name="opus.conf">
