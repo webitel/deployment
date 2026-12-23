@@ -76,7 +76,7 @@
 - name: Set Webitel API upstream address and port
   ansible.builtin.replace:
     path: /etc/nginx/sites-enabled/default
-    regexp: '(?s)(location ~ \^/api\(/\?\)\(\.\*\) \{.*?proxy_pass http://)[^;]+;'
+    regexp: '(?s)(location ~ \^/api\((?:/\?\)\(\.\*\)|/\|\$\)) \{.*?proxy_pass http://)[^;]+;'
     replace: '\g<1>{{ nginx_upstream_api }}:{{ webitel_core_api_http_port }};'
   notify: restart nginx
 
