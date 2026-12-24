@@ -165,7 +165,7 @@
         login_port: "{{ webitel_pg_primary_port }}"
         login_user: "{{ webitel_pg_user }}"
         login_password: "{{ webitel_pg_password }}"
-        db: webitel
+        login_db: webitel
         query: >-
           SELECT setid, destination, description FROM dispatcher
           WHERE attrs = 'FreeSWITCH' OR destination = 'sip:127.0.0.1:5080'
@@ -178,7 +178,7 @@
         login_port: "{{ webitel_pg_primary_port }}"
         login_user: "{{ webitel_pg_user }}"
         login_password: "{{ webitel_pg_password }}"
-        db: webitel
+        login_db: webitel
         query:
           - >-
             DELETE FROM dispatcher

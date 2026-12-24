@@ -41,7 +41,7 @@
 
     - name: Grant SELECT-only across all webitel schemas
       community.postgresql.postgresql_query:
-        db: "{{ postgres_db }}"
+        login_db: "{{ postgres_db }}"
         query: |
           DO $do$
           DECLARE s text;

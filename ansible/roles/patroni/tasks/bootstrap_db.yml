@@ -65,7 +65,7 @@
 
     - name: Grant SELECT-only across all webitel schemas
       community.postgresql.postgresql_query:
-        db: "{{ webitel_pg_db }}"
+        login_db: "{{ webitel_pg_db }}"
         login_host: "127.0.0.1"
         login_user: "{{ patroni_superuser_user }}"
         login_password: "{{ patroni_superuser_password }}"
