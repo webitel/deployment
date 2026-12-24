@@ -35,7 +35,6 @@ freeswitch_packages:
   - freeswitch-mod-dptools
   - freeswitch-mod-expr
   - freeswitch-mod-hash
-  - freeswitch-mod-spandsp
   - freeswitch-mod-png
   - freeswitch-mod-native-file
   - freeswitch-mod-logfile
