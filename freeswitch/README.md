@@ -25,7 +25,7 @@ apt-get install -qqy --no-install-recommends librabbitmq4 \
   freeswitch-mod-valet-parking freeswitch-mod-conference freeswitch-mod-opusfile \
   freeswitch-mod-console freeswitch-mod-event-socket \
   freeswitch-mod-commands freeswitch-mod-db freeswitch-mod-dptools \
-  freeswitch-mod-expr freeswitch-mod-hash freeswitch-mod-spandsp \
+  freeswitch-mod-expr freeswitch-mod-hash \
   freeswitch-mod-png freeswitch-mod-native-file \
   freeswitch-mod-local-stream freeswitch-mod-tone-stream \
   freeswitch-mod-http-cache freeswitch-music-default \
