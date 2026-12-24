@@ -123,7 +123,7 @@
         login_port: "{{ webitel_pg_primary_port }}"
         login_user: "{{ webitel_pg_user }}"
         login_password: "{{ webitel_pg_password }}"
-        db: webitel
+        login_db: webitel
         query: "SELECT set_id, socket FROM rtpengine"
       register: _rtpengine_stored
       changed_when: false
@@ -134,7 +134,7 @@
         login_port: "{{ webitel_pg_primary_port }}"
         login_user: "{{ webitel_pg_user }}"
         login_password: "{{ webitel_pg_password }}"
-        db: webitel
+        login_db: webitel
         query:
           - "DELETE FROM rtpengine"
           - >-

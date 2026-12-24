@@ -30,7 +30,7 @@
 
 - name: Check whether the webitel database already has tables
   community.postgresql.postgresql_query:
-    db: "{{ postgres_common_db }}"
+    login_db: "{{ postgres_common_db }}"
     login_host: "{{ postgres_common_login_host | default(omit, true) }}"
     login_user: "{{ postgres_common_login_user | default(omit, true) }}"
     login_password: "{{ postgres_common_login_password | default(omit, true) }}"
@@ -57,7 +57,7 @@
 
 - name: Transfer webitel objects to the application user
   community.postgresql.postgresql_script:
-    db: "{{ postgres_common_db }}"
+    login_db: "{{ postgres_common_db }}"
     login_host: "{{ postgres_common_login_host | default(omit, true) }}"
     login_user: "{{ postgres_common_login_user | default(omit, true) }}"
     login_password: "{{ postgres_common_login_password | default(omit, true) }}"
@@ -93,7 +93,7 @@
 
 - name: Grant OpenSIPS proxy privileges
   community.postgresql.postgresql_script:
-    db: "{{ postgres_common_db }}"
+    login_db: "{{ postgres_common_db }}"
     path: "{{ postgres_common_opensips_proxy_file }}"
     login_host: "{{ postgres_common_login_host | default(omit, true) }}"
     login_user: "{{ postgres_common_login_user | default(omit, true) }}"
