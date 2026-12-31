@@ -8,7 +8,7 @@
 - name: Set listen_addresses
   community.postgresql.postgresql_alter_system:
     param: listen_addresses
-    value: "{{ postgres_listen_addresses }}"
+    value: "{{ postgres_listen_addresses | split(',') | map('trim') | join(', ') }}"
   become: true
   become_user: postgres
   notify: restart postgresql
