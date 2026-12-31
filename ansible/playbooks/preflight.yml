@@ -31,6 +31,14 @@
           tags: [always]
       when: "'freeswitch' in group_names"
 
+    - name: Preflight | rtpengine
+      ansible.builtin.include_role:
+        name: rtpengine
+        tasks_from: preflight
+        apply:
+          tags: [always]
+      when: "'rtpengine' in group_names"
+
     - name: Preflight | Require a cookie seed of our own
       ansible.builtin.assert:
         that:

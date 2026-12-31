@@ -31,12 +31,16 @@
     state: present
     enabled: true
 
+- name: Warn that media is forwarded in userspace
+  ansible.builtin.debug:
+    msg: >-
+      WARNING: rtpengine_kernel_module is false, rtpengine forwards media in userspace
+      and uses more CPU per call.
+  when: not (rtpengine_kernel_module | bool)
+
 - name: Install RTPEngine packages
   ansible.builtin.apt:
-    name:
-      - libspandsp2
-      - ngcp-rtpengine
-      - "linux-headers-{{ ansible_facts.kernel }}"
+    name: "{{ rtpengine_packages }}"
     state: present
     install_recommends: false
     update_cache: true
