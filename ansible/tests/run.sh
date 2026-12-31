@@ -101,4 +101,9 @@ if missing or wrong:
     echo "ok   ${inv}: service groups"
 done
 
+# Active datacenter resolution against fake Consul servers.
+if ! python3 tests/active_datacenter_test.py; then
+    failed=1
+fi
+
 exit "${failed}"
