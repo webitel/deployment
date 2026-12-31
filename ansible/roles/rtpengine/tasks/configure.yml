@@ -49,6 +49,13 @@
     force: false
     mode: "0644"
 
+- name: Set kernel forwarding table in rtpengine.conf
+  ansible.builtin.replace:
+    path: /etc/rtpengine/rtpengine.conf
+    regexp: '^table\s*=\s*{{ "-1" if rtpengine_kernel_module | bool else "\d+" }}[ \t]*$'
+    replace: "table = {{ 0 if rtpengine_kernel_module | bool else -1 }}"
+  notify: restart rtpengine
+
 - name: Set RTP port range in rtpengine.conf
   ansible.builtin.lineinfile:
     path: /etc/rtpengine/rtpengine.conf
