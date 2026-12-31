@@ -36,6 +36,8 @@ freeswitch_packages:
   - freeswitch-mod-tone-stream
   - freeswitch-mod-http-cache
   - freeswitch-mod-json-cdr
+  - freeswitch-mod-say-en
+  - freeswitch-mod-say-ru
   - freeswitch-music-default
   - freeswitch-systemd
   - freeswitch-mod-amd

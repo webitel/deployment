@@ -17,6 +17,7 @@ apt-get install -qqy --no-install-recommends librabbitmq4 \
   freeswitch-mod-local-stream freeswitch-mod-tone-stream \
   freeswitch-mod-http-cache freeswitch-music-default \
   freeswitch-mod-json-cdr freeswitch-mod-logfile freeswitch-systemd \
+  freeswitch-mod-say-en freeswitch-mod-say-ru \
   freeswitch-mod-amd freeswitch-mod-amqp freeswitch-mod-grpc freeswitch-mod-google-transcribe
 
 mkdir /var/cache/freeswitch && chmod -R 777 /var/cache/freeswitch
