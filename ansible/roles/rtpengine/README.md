@@ -14,6 +14,14 @@ download the config again, delete `/etc/rtpengine/.bootstrap` and re-run the rol
 
 See `defaults/main.yml` for configurable variables.
 
+## Kernel module
+
+By default the role builds the rtpengine kernel module, which needs `linux-headers` of the
+running kernel. Preflight stops the run when the APT repositories do not have them.
+
+`rtpengine_kernel_module: false` installs only the daemon, sets `table = -1` in
+`rtpengine.conf` and prints a warning: media is forwarded in userspace, with more CPU per call.
+
 ## Address resolution
 
 - `global` mode: `interface = <host IP>!<public>`. The public address is

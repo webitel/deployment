@@ -10,6 +10,13 @@ rtpengine_config_url: "{{ webitel_config_base_url }}/rtpengine/rtpengine.conf"
 # Used instead of rtpengine_config_url when webitel_config_src_dir is set.
 rtpengine_config_src: "{{ webitel_config_src_dir }}/rtpengine/rtpengine.conf"
 
+# false: no kernel headers and module, media is forwarded in userspace.
+rtpengine_kernel_module: true
+rtpengine_packages: >-
+  {{ ['libspandsp2', 'ngcp-rtpengine', 'linux-headers-' ~ ansible_facts.kernel]
+     if rtpengine_kernel_module | bool
+     else ['libspandsp2', 'ngcp-rtpengine-daemon', 'ngcp-rtpengine-utils'] }}
+
 # RTP media port range (must not overlap with freeswitch_rtp_port_*)
 rtpengine_rtp_port_min: 10000
 rtpengine_rtp_port_max: 19999
