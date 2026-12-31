@@ -1,0 +1,29 @@
+---
+- name: Require headers for the running kernel on rtpengine hosts
+  when: rtpengine_kernel_module | bool
+  block:
+    - name: Refresh the APT cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      become: true
+      changed_when: false
+      check_mode: false
+
+    - name: Look for headers of the running kernel
+      ansible.builtin.command:
+        cmd: "apt-cache show linux-headers-{{ ansible_facts.kernel }}"
+      register: _rtpengine_headers
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Headers of the running kernel must be available
+      ansible.builtin.assert:
+        that:
+          - _rtpengine_headers.rc == 0
+        fail_msg: >-
+          No linux-headers-{{ ansible_facts.kernel }} in the APT repositories of this host, so the
+          rtpengine kernel module cannot be built. Upgrade the kernel and reboot, or set
+          rtpengine_kernel_module: false to forward media in userspace.
+        quiet: true

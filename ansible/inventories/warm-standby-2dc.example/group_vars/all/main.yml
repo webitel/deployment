@@ -59,6 +59,7 @@ rtpengine_mode: global                      # global | local
 # rtpengine_public_address: 203.0.113.10    # global mode; empty = detect with ipify
 # rtpengine_rtp_port_min: 10000             # must not overlap freeswitch_rtp_port_*
 # rtpengine_rtp_port_max: 19999
+# rtpengine_kernel_module: true             # false: forward media in userspace
 
 # opensips_fail2ban: false
 
