@@ -1,5 +1,5 @@
 ---
-- name: Install FreeSWITCH and SignalWire repository
+- name: Install FreeSWITCH
   ansible.builtin.include_tasks:
     file: install.yml
     apply:

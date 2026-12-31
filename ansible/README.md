@@ -10,8 +10,8 @@
 - **Target OS:** Debian 12 (bookworm) or Debian 13 (trixie), amd64 or arm64
   - Hosts running `postgres`, `patroni` or `freeswitch` **must** be amd64
 - **Access:** SSH key or password, sudo/become rights on target hosts
-- **Credentials:** Webitel S3 APT repository keys (access + secret), SignalWire Personal Access Token for FreeSWITCH.
-  Neither is needed when these repositories come from a mirror (see "APT mirrors").
+- **Credentials:** Webitel S3 APT repository keys (access + secret).
+  They are not needed when the repository comes from a mirror (see "APT mirrors").
 - **Internet access:** direct, or through an HTTP proxy — set `http_proxy` / `https_proxy` in
   `group_vars/all/main.yml`. Ansible tasks use it during the run (apt, GPG keys, config
   downloads); it is not written to the hosts. `no_proxy` is computed from localhost,
@@ -180,7 +180,6 @@ is left at its default `webitel`.
 # Every example inventory:
 vault_webitel_repo_s3_access_key: "..."
 vault_webitel_repo_s3_secret_key: "..."
-vault_freeswitch_signalwire_key: "pat_..."
 vault_webitel_cookie_seed: "<random>"               # openssl rand -hex 32
 vault_webitel_pg_password: "<random>"               # PostgreSQL app user
 vault_webitel_pg_proxy_password: "<random>"         # OpenSIPS DB user; letters, digits, . _ ~ -
@@ -246,7 +245,6 @@ them at a mirror (Nexus, Artifactory, aptly) in `group_vars/all/main.yml`:
 | `haproxy_apt_uri`, `haproxy_apt_key_url` | `haproxy.debian.net` | haproxy |
 | `opensips_apt_uri`, `opensips_apt_key_url` | `https://apt.opensips.org`, `<uri>/pubkey.gpg` | opensips |
 | `rtpengine_apt_uri`, `rtpengine_keyring_deb_url` | `deb.sipwise.com/spce/<release>`, `ngcp-keyring-latest.deb` | rtpengine |
-| `freeswitch_apt_uri`, `freeswitch_apt_key_url` | SignalWire `debian-release`, `<uri>/signalwire-freeswitch-repo.gpg` | freeswitch |
 | `grafana_apt_uri`, `grafana_apt_key_url` | `https://apt.grafana.com`, `<uri>/gpg.key` | grafana |
 | `nginx_apt_uri`, `nginx_apt_key_url` | `https://nginx.org/packages/debian`, `https://nginx.org/keys/nginx_signing.key` | nginx |
 
@@ -255,8 +253,6 @@ layout below its URI.
 
 - `webitel_repo_uri` with `http(s)://` adds the repository without `apt-transport-s3`;
   the `vault_webitel_repo_s3_*` keys are then not required.
-- The SignalWire token is sent only while `freeswitch_apt_uri` points at
-  `freeswitch.signalwire.com`; with a mirror `vault_freeswitch_signalwire_key` is not required.
 - Redis and the base packages come from the Debian repositories configured on the host.
   With an empty `nginx_apt_uri` NGINX comes from there too.
 - An NGINX installed from Debian is kept until `apt full-upgrade` replaces it with the

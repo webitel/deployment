@@ -1,7 +1,6 @@
 # freeswitch
 
-Installs and configures FreeSWITCH from the SignalWire APT repository or a mirror of it
-(`freeswitch_apt_uri`).
+Installs and configures FreeSWITCH.
 
 ## Configuration
 
