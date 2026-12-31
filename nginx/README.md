@@ -133,6 +133,17 @@ set_real_ip_from 10.0.0.10;      # the balancer address
 real_ip_header   X-Forwarded-For;
 ```
 
+### SIP over WebSocket rate limit
+
+`/sip` limits new WebSocket connections per client address: 60 a minute with a burst of 120, the rest get `429`.
+Only the handshake is counted, so open sessions are not affected and nobody is banned for a period of time.
+It stops reconnect floods and password guessing that opens a new connection for every attempt; guessing inside
+one connection is stopped by the auth-failure lockout in [OpenSIPS](../opensips/README.md).
+
+The limit is per address, so an office behind one NAT shares it. Raise `rate` and `burst` of the `sipwsbyaddr`
+zone if more than 120 agents behind one address connect at the same moment. Behind a load balancer or a CDN
+set up the client address first (see above), otherwise all clients share one limit.
+
 ## Run
 ```shell
 systemctl enable --now nginx

@@ -138,4 +138,22 @@ To make opensips work with `fail2ban`, you will have to send the logs to a diffe
     systemctl enable fail2ban
     systemctl restart fail2ban
     ```
+
+### WebSocket auth-failure lockout
+
+WebSocket clients reach OpenSIPS through NGINX (`/sip`), so OpenSIPS sees the proxy address and `fail2ban`
+cannot ban the real client. For `ws`/`wss` sockets the config locks the auth login instead:
+
+- 10 failed digest authentications (unknown login or wrong password) for one `login@realm` within 5 minutes
+  lock that login for 15 minutes;
+- while locked, OpenSIPS replies `403 Too Many Auth Failures` without checking the password, a correct
+  password included;
+- it covers `REGISTER` and the other requests of a local subscriber;
+- the lock is written to the log once: `Auth lockout login=<login>@<realm> proto=ws src=<ip>:<port> failures=10 block=900s`.
+
+The counters live in memory (`cachedb_local`) and are reset when OpenSIPS restarts. Clients on UDP, TCP and TLS
+are not affected: `fail2ban` covers them by address.
+
+Keep the address of the NGINX host in `ignoreip` of the `fail2ban` jail: otherwise one client with a wrong
+password bans the proxy and disconnects every WebSocket client.
     
