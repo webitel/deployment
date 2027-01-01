@@ -92,13 +92,14 @@ the Engine and FlowManager nodes that do not run storage.
 
 ### Logrotate
 
-Edit file `/etc/logrotate.d/rsyslog`:
+Edit file `/etc/logrotate.d/rsyslog`. Use `maxsize`, not `size`: with `size` the
+`daily` rule is ignored, and the limit is checked only when logrotate runs.
 ```shell
 /var/log/syslog
 {
         rotate 7
         daily
-        size=2048M
+        maxsize 2048M
         missingok
         notifempty
         delaycompress
@@ -122,7 +123,7 @@ Edit file `/etc/logrotate.d/rsyslog`:
 /var/log/messages
 {
         rotate 4
-        size=1024M
+        maxsize 1024M
         daily
         missingok
         notifempty
@@ -133,6 +134,15 @@ Edit file `/etc/logrotate.d/rsyslog`:
                 /usr/lib/rsyslog/rsyslog-rotate
         endscript
 }
+```
+
+logrotate runs once a day by default, so a log can outgrow the limit within a day.
+Run it every hour:
+```shell
+mkdir -p /etc/systemd/system/logrotate.timer.d
+printf '[Timer]\nOnCalendar=\nOnCalendar=hourly\n' > /etc/systemd/system/logrotate.timer.d/hourly.conf
+systemctl daemon-reload
+systemctl restart logrotate.timer
 ```
 
 

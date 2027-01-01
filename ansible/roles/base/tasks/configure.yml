@@ -43,3 +43,30 @@
     state: present
     reload: true
   loop: "{{ base_sysctl | dict2items }}"
+
+# maxsize, not size: the log is rotated daily and also as soon as it outgrows the limit.
+# The file is harmless on a host without rsyslog (missingok).
+- name: Deploy logrotate config for syslog
+  ansible.builtin.copy:
+    src: logrotate_rsyslog.conf
+    dest: /etc/logrotate.d/rsyslog
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Create logrotate timer drop-in directory
+  ansible.builtin.file:
+    path: /etc/systemd/system/logrotate.timer.d
+    state: directory
+    mode: "0755"
+
+# The stock timer is daily, so maxsize would be checked once a day.
+- name: Run logrotate every hour
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/logrotate.timer.d/hourly.conf
+    mode: "0644"
+    content: |
+      [Timer]
+      OnCalendar=
+      OnCalendar=hourly
+  notify: restart logrotate timer

@@ -48,4 +48,4 @@ OpenSIPS and removes it when OpenSIPS stops. Set `external_opensips_host` to the
 
 When `opensips_fail2ban: true`, the `fail2ban.yml` task file is included. It installs
 rsyslog and fail2ban, redirects OpenSIPS logs to `/var/log/opensips.log` via LOCAL7
-syslog facility, and deploys `filter.d/opensips.conf` and `logrotate.d/opensips`.
+syslog facility (and keeps them out of `/var/log/syslog`), and deploys `filter.d/opensips.conf` and `logrotate.d/opensips`.
