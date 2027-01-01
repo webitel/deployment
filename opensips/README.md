@@ -54,9 +54,11 @@ To make opensips work with `fail2ban`, you will have to send the logs to a diffe
     + syslog_facility=LOG_LOCAL7
     ```
 
-- Match the loglevel with a new log file, add to `/etc/rsyslog.conf`:
+- Match the loglevel with a new log file, create `/etc/rsyslog.d/10-opensips.conf`
+  (`& stop` keeps OpenSIPS lines out of `/var/log/syslog`):
     ```shell
     local7.* /var/log/opensips.log
+    & stop
     ```
 
 - Install `fail2ban`.

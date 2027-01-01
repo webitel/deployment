@@ -17,11 +17,24 @@
   diff: false
   notify: restart opensips
 
+# The rule lives in rsyslog.d so that it runs before the catch-all syslog rule:
+# "& stop" keeps OpenSIPS lines out of /var/log/syslog.
 - name: Configure rsyslog to capture opensips log
+  ansible.builtin.copy:
+    dest: /etc/rsyslog.d/10-opensips.conf
+    content: |
+      local7.* /var/log/opensips.log
+      & stop
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart rsyslog
+
+- name: Remove the old opensips rule from rsyslog.conf
   ansible.builtin.lineinfile:
     path: /etc/rsyslog.conf
     line: local7.* /var/log/opensips.log
-    state: present
+    state: absent
   notify: restart rsyslog
 
 - name: Add opensips jail to fail2ban jail.conf
